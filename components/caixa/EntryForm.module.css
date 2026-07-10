@@ -1,0 +1,34 @@
+.toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.toggleBtn {
+  flex: 1;
+  padding: 9px;
+  border-radius: 10px;
+  border: 1.4px solid var(--line);
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.activeEntrada {
+  background: var(--entrada-bg);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.activeSaida {
+  background: var(--saida-bg);
+  border-color: var(--rose-dark);
+  color: var(--rose-dark);
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}

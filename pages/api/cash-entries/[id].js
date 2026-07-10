@@ -1,5 +1,6 @@
 import db from '@/lib/db';
 import { requireUserId } from '@/lib/apiAuth';
+import { parseLocalDate } from '@/lib/dates';
 
 async function findOwnedEntry(userId, id) {
   const entry = await db.cashEntry.findUnique({ where: { id } });
@@ -25,7 +26,7 @@ export default async function handler(req, res) {
       where: { id },
       data: {
         ...(type ? { type } : {}),
-        ...(date ? { date: new Date(date) } : {}),
+        ...(date ? { date: parseLocalDate(date) } : {}),
         ...(value !== undefined ? { value } : {}),
         ...(categoryId !== undefined ? { categoryId: categoryId || null } : {}),
         ...(clientId !== undefined ? { clientId: clientId || null } : {}),

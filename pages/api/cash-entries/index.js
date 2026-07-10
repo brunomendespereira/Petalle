@@ -1,6 +1,7 @@
 import db from '@/lib/db';
 import { requireUserId } from '@/lib/apiAuth';
 import { PAYMENT_METHODS } from '@/lib/paymentMethods';
+import { parseLocalDate } from '@/lib/dates';
 
 async function validateOwnership(userId, { categoryId, clientId }) {
   if (categoryId) {
@@ -51,7 +52,7 @@ export default async function handler(req, res) {
       data: {
         userId,
         type,
-        date: new Date(date),
+        date: parseLocalDate(date),
         value,
         categoryId: categoryId || null,
         clientId: clientId || null,

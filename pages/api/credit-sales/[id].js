@@ -1,5 +1,6 @@
 import db from '@/lib/db';
 import { requireUserId } from '@/lib/apiAuth';
+import { parseLocalDate } from '@/lib/dates';
 
 async function findOwnedSale(userId, id) {
   const sale = await db.creditSale.findUnique({ where: { id } });
@@ -24,7 +25,7 @@ export default async function handler(req, res) {
       data: {
         ...(description ? { description } : {}),
         ...(value !== undefined ? { value } : {}),
-        ...(dueDate ? { dueDate: new Date(dueDate) } : {}),
+        ...(dueDate ? { dueDate: parseLocalDate(dueDate) } : {}),
       },
     });
     res.status(200).json({ item });

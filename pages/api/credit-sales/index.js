@@ -1,5 +1,6 @@
 import db from '@/lib/db';
 import { requireUserId } from '@/lib/apiAuth';
+import { parseLocalDate } from '@/lib/dates';
 
 export default async function handler(req, res) {
   const userId = requireUserId(req, res);
@@ -30,7 +31,7 @@ export default async function handler(req, res) {
     }
 
     const item = await db.creditSale.create({
-      data: { userId, clientId, description, value, dueDate: new Date(dueDate) },
+      data: { userId, clientId, description, value, dueDate: parseLocalDate(dueDate) },
     });
     res.status(201).json({ item });
     return;
