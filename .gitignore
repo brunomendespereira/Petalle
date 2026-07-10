@@ -11,6 +11,8 @@ dist/
 prisma/dev.db
 prisma/dev.db-journal
 data/
+tests/test.db
+tests/test.db-journal
 
 # PWA generated (service worker + manifest gerados no build)
 public/sw.js
