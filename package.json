@@ -1,0 +1,39 @@
+{
+  "name": "petalle",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "generate:pwa-assets": "node scripts/generate-pwa-assets.mjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.1.0",
+    "bcryptjs": "^2.4.3",
+    "dexie": "^4.0.10",
+    "dexie-react-hooks": "^1.1.7",
+    "jsonwebtoken": "^9.0.2",
+    "next": "^14.2.18",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "resend": "^4.0.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.18",
+    "jsdom": "^25.0.1",
+    "next-pwa": "^5.6.0",
+    "prisma": "^6.1.0",
+    "pwa-asset-generator": "^6.4.0",
+    "vitest": "^2.1.8"
+  }
+}

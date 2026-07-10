@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Petalle — Referência visual das telas internas</title>
+<style>
+  :root{
+    --cream:#FBF6F2;
+    --blush:#F3DDD9;
+    --rose:#B8546E;
+    --rose-dark:#8C3A50;
+    --charcoal:#3A3234;
+    --green:#5C8A6B;
+    --line:#E8D9D2;
+    --muted:#9a8a8d;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:#EFE7E2; padding:32px 16px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  }
+  .page-nav{
+    max-width:380px; margin:0 auto 24px; display:flex; gap:6px; flex-wrap:wrap; justify-content:center;
+  }
+  .page-nav button{
+    border:1px solid var(--line); background:#fff; color:var(--rose-dark); font-weight:600;
+    font-size:12.5px; padding:7px 12px; border-radius:999px; cursor:pointer;
+  }
+  .page-nav button.active{background:var(--rose-dark); color:#fff; border-color:var(--rose-dark);}
+
+  .phone{
+    max-width:380px; margin:0 auto 40px; border-radius:22px; overflow:hidden;
+    box-shadow:0 4px 24px rgba(0,0,0,0.12);
+  }
+  .screen-label{max-width:380px; margin:0 auto 8px; font-size:12px; color:#7a6a6d; text-align:center; font-weight:600; text-transform:uppercase; letter-spacing:.06em;}
+
+  .app{ background:var(--cream); color:var(--charcoal); }
+  .topbar{display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:#fff; border-bottom:1px solid var(--line);}
+  .logo{font-family:Georgia,serif; font-style:italic; font-size:15px; color:var(--rose-dark);}
+  .hamb{border:none; background:none; font-size:19px; color:var(--rose-dark); padding:2px 4px; cursor:pointer;}
+  .dropdown{background:#fff; border-bottom:1px solid var(--line); padding:6px; display:none;}
+  .dropdown.open{display:block;}
+  .dropitem{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:9px; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer;}
+  .dropitem.active{background:var(--blush); color:var(--rose-dark);}
+  .body{padding:16px 14px 24px;}
+
+  .monthnav{display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:5px 10px; flex:1; justify-content:center;}
+  .monthnav button{border:none; background:none; font-size:15px; color:var(--rose-dark); padding:0 4px; cursor:pointer;}
+  .monthnav span{font-size:12.5px; font-weight:600;}
+  .toprow{display:flex; align-items:center; gap:8px; margin-bottom:12px;}
+  .eyebtn{border:1px solid var(--line); background:#fff; border-radius:999px; width:32px; height:32px; flex-shrink:0; display:flex; align-items:center; justify-content:center; color:var(--rose-dark); cursor:pointer;}
+
+  .todaycard{background:var(--rose-dark); color:#fff; border-radius:14px; padding:12px 14px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between;}
+  .todaycard .lbl{font-size:11px; text-transform:uppercase; letter-spacing:.06em; opacity:0.85;}
+  .todaycard .val{font-size:19px; font-weight:700;}
+
+  .cards{display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:14px;}
+  .card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between;}
+  .card .lbl{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600;}
+  .card .val{font-size:19px; font-weight:700;}
+
+  .panel{background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;}
+  .panel h2{font-family:Georgia,serif; font-style:italic; font-weight:400; font-size:15px; margin:0 0 12px; color:var(--rose-dark);}
+
+  .toggle{display:flex; gap:8px; margin-bottom:12px;}
+  .toggle button{flex:1; padding:9px; border-radius:10px; border:1.4px solid var(--line); background:#fff; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer;}
+  .toggle button.active.entrada{background:#eef5ef; border-color:var(--green); color:var(--green);}
+  .toggle button.active.saida{background:#fbeef1; border-color:var(--rose-dark); color:var(--rose-dark);}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  label{font-size:11px; color:var(--muted); font-weight:600; display:block; margin-bottom:4px;}
+  input, select{width:100%; padding:9px; border:1.3px solid var(--line); border-radius:9px; font-size:13.5px; background:#fffdfc; color:var(--charcoal); font-family:inherit; margin-bottom:10px;}
+  .addbtn{width:100%; border:none; border-radius:10px; background:var(--rose-dark); color:#fff; font-size:13.5px; font-weight:700; padding:11px; cursor:pointer;}
+
+  .listhead{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+  .filter{max-width:120px; margin:0;}
+  .entry{display:flex; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid var(--line);}
+  .entry:last-child{border-bottom:none;}
+  .dot{width:7px; height:7px; border-radius:50%; flex-shrink:0;}
+  .entry .desc{font-size:13px; font-weight:600;}
+  .entry .meta{font-size:10.5px; color:var(--muted); margin-top:1px;}
+  .entry .val{font-size:13px; font-weight:700; white-space:nowrap;}
+  .entry .del{background:none; border:none; color:#c9b8bb; font-size:15px; padding:2px; cursor:pointer;}
+
+  .bars{display:flex; align-items:flex-end; gap:5px; height:56px; margin-top:4px;}
+  .bar{flex:1; border-radius:4px 4px 0 0; background:var(--blush);}
+  .bar.saida{background:#f0d8dd;}
+  .pill{font-size:10.5px; padding:3px 8px; border-radius:999px; font-weight:600;}
+
+  /* Landing page (desktop, largura maior que as telas internas) */
+  .landing-wrap{max-width:760px; margin:0 auto 40px;}
+  .landing{background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,0.12);}
+  .l-header{display:flex; align-items:center; justify-content:space-between; padding:16px 28px; border-bottom:1px solid var(--line);}
+  .l-logo{font-family:Georgia,serif; font-style:italic; font-size:19px; color:var(--rose-dark);}
+  .l-navbtns{display:flex; gap:10px;}
+  .l-navbtns button{border:none; border-radius:8px; font-size:13px; font-weight:600; padding:9px 16px; cursor:pointer;}
+  .l-btn-ghost{background:none; color:var(--rose-dark); border:1px solid var(--line) !important;}
+  .l-btn-solid{background:var(--rose-dark); color:#fff;}
+  .l-hero{display:grid; grid-template-columns:1.1fr 1fr; gap:26px; align-items:center; padding:44px 32px;}
+  .l-hero h1{font-family:Georgia,serif; font-weight:500; font-size:26px; margin:0 0 12px; color:var(--charcoal);}
+  .l-hero p{color:#6b5b5e; font-size:14px; margin:0 0 8px;}
+  .l-hero .l-cta{margin-top:18px;}
+  .l-feats{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; padding:0 32px 32px;}
+  .l-feat{background:var(--cream); border-radius:12px; padding:14px;}
+  .l-feat .ic{width:28px; height:28px; border-radius:8px; background:var(--blush); display:flex; align-items:center; justify-content:center; margin-bottom:8px; font-size:14px;}
+  .l-feat .t{font-size:12.5px; font-weight:600; margin-bottom:2px;}
+  .l-feat .d{font-size:11.5px; color:var(--muted);}
+  @media (max-width:640px){
+    .l-hero{grid-template-columns:1fr; padding:28px 20px;}
+    .l-feats{grid-template-columns:1fr 1fr; padding:0 20px 24px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="page-nav" id="pageNav"></div>
+
+<div class="screen-label">Landing page</div>
+<div class="landing-wrap" id="screen-landing"></div>
+
+<div class="screen-label">Caixa (tela inicial após login)</div>
+<div class="phone" id="screen-caixa"></div>
+
+<div class="screen-label">Categorias</div>
+<div class="phone" id="screen-categorias"></div>
+
+<div class="screen-label">Clientes</div>
+<div class="phone" id="screen-clientes"></div>
+
+<div class="screen-label">Venda a prazo</div>
+<div class="phone" id="screen-vendaprazo"></div>
+
+<div class="screen-label">Perfil</div>
+<div class="phone" id="screen-perfil"></div>
+
+<script>
+const businessName = "Juliana Estética";
+let valuesHidden = false;
+
+function money(v){ return v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
+function m(v){ return valuesHidden ? 'R$ ••••' : money(v); }
+
+const categorias = {
+  entrada: ["Manicure","Pedicure","Depilação","Design de Sobrancelha","Limpeza de Pele","Maquiagem","Pacote/Combo","Outros"],
+  saida: ["Produtos e Insumos","Aluguel","Energia/Água","Internet/Telefone","Manutenção","Marketing","Impostos/MEI","Outros"]
+};
+const clientes = [
+  {nome:"Ana Paula Ribeiro", tel:"(11) 98221-4030", saldo:0},
+  {nome:"Camila Souza", tel:"(11) 97744-1122", saldo:180},
+  {nome:"Fernanda Lima", tel:"(11) 99110-8890", saldo:65}
+];
+const vendasPrazo = [
+  {cliente:"Camila Souza", desc:"Pacote unhas em gel", valor:180, venc:"18/07", status:"pendente"},
+  {cliente:"Fernanda Lima", desc:"Design de sobrancelha", valor:65, venc:"12/07", status:"pendente"},
+  {cliente:"Ana Paula Ribeiro", desc:"Limpeza de pele", valor:120, venc:"05/07", status:"paga"}
+];
+const lancamentos = [
+  {tipo:"entrada",desc:"Manicure - Camila Souza",cat:"Manicure",pag:"Pix",data:"09/07",val:45},
+  {tipo:"saida",desc:"Produtos e Insumos",cat:"Produtos e Insumos",pag:"Débito",data:"08/07",val:120},
+  {tipo:"entrada",desc:"Design de Sobrancelha - Fernanda",cat:"Design de Sobrancelha",pag:"Dinheiro",data:"07/07",val:35},
+  {tipo:"entrada",desc:"Limpeza de Pele - Ana Paula",cat:"Limpeza de Pele",pag:"Pix",data:"05/07",val:80}
+];
+const barsData = [40,55,30,70,50,65];
+const faturamentoHoje = 120;
+
+const menuItems = [
+  ['caixa','Caixa'],['categorias','Categorias'],['clientes','Clientes'],
+  ['vendaprazo','Venda a prazo'],['perfil','Perfil']
+];
+
+function topbarAndMenu(active, screenId){
+  const items = menuItems.map(([id,label]) =>
+    `<div class="dropitem ${active===id?'active':''}">${label}</div>`
+  ).join('') + `<div class="dropitem">Sair</div>`;
+  return `
+    <div class="topbar">
+      <div class="logo">${businessName}</div>
+      <button class="hamb" onclick="document.getElementById('drop-${screenId}').classList.toggle('open')" aria-label="Menu">☰</button>
+    </div>
+    <div class="dropdown" id="drop-${screenId}">${items}</div>
+  `;
+}
+
+function miniAppPreview(){
+  const rows = lancamentos.slice(0,3).map(l => {
+    const color = l.tipo === 'entrada' ? 'var(--green)' : 'var(--rose-dark)';
+    const sign = l.tipo === 'entrada' ? '+ ' : '- ';
+    return `<div class="entry" style="padding:5px 0;">
+      <span class="dot" style="background:${color};"></span>
+      <span style="font-size:11px;flex:1;">${l.desc}</span>
+      <span style="font-size:11px;font-weight:700;color:${color};">${sign}${money(l.val)}</span>
+    </div>`;
+  }).join('');
+  return `<div class="app" style="border-radius:10px; overflow:hidden; box-shadow:0 0 0 1px var(--line);">
+    <div class="topbar" style="padding:8px 14px;"><div class="logo" style="font-size:13px;">${businessName}</div><span style="color:var(--muted);">☰</span></div>
+    <div class="body" style="padding:12px 14px;">
+      <div class="cards" style="grid-template-columns:repeat(3,1fr); gap:6px; margin:0 0 10px;">
+        <div class="card" style="padding:8px 9px; flex-direction:column; align-items:flex-start;"><div class="lbl" style="font-size:8.5px;">Entradas</div><div class="val" style="font-size:14px; color:var(--green);">R$ 2.340</div></div>
+        <div class="card" style="padding:8px 9px; flex-direction:column; align-items:flex-start;"><div class="lbl" style="font-size:8.5px;">Saídas</div><div class="val" style="font-size:14px; color:var(--rose-dark);">R$ 610</div></div>
+        <div class="card" style="padding:8px 9px; flex-direction:column; align-items:flex-start;"><div class="lbl" style="font-size:8.5px;">Saldo</div><div class="val" style="font-size:14px;">R$ 1.730</div></div>
+      </div>
+      <div class="panel" style="padding:9px 11px;">${rows}</div>
+    </div>
+  </div>`;
+}
+
+function landingScreen(){
+  const feat = (icon, t, d) => `<div class="l-feat"><div class="ic">${icon}</div><div class="t">${t}</div><div class="d">${d}</div></div>`;
+  return `<div class="landing">
+    <div class="l-header">
+      <div class="l-logo">Petalle</div>
+      <div class="l-navbtns"><button class="l-btn-ghost">Entrar</button><button class="l-btn-solid">Criar conta</button></div>
+    </div>
+    <div class="l-hero">
+      <div>
+        <h1>Controle o caixa do seu espaço de estética</h1>
+        <p>Simples de usar e totalmente grátis.</p>
+        <p>Entradas, saídas, clientes e vendas a prazo em um só lugar, sem planilha e sem caderninho.</p>
+        <button class="l-btn-solid l-cta" style="padding:11px 22px;">Criar minha conta grátis</button>
+      </div>
+      <div>${miniAppPreview()}</div>
+    </div>
+    <div class="l-feats">
+      ${feat('▦','Categorias','Entradas e saídas por tipo de serviço')}
+      ${feat('◔','Clientes','Cadastro simples com histórico')}
+      ${feat('◷','Venda a prazo','Fiado com vencimento e status')}
+      ${feat('◆','Seus dados','Login e senha protegidos')}
+    </div>
+  </div>`;
+}
+
+function caixaScreen(){
+  const rows = lancamentos.map(l => {
+    const color = l.tipo === 'entrada' ? 'var(--green)' : 'var(--rose-dark)';
+    const sign = l.tipo === 'entrada' ? '+ ' : '- ';
+    return `<div class="entry">
+      <span class="dot" style="background:${color};"></span>
+      <div style="flex:1;min-width:0;">
+        <div class="desc">${l.desc}</div>
+        <div class="meta">${l.data} · ${l.cat} · ${l.pag}</div>
+      </div>
+      <span class="val" style="color:${color};">${sign}${m(l.val)}</span>
+      <button class="del">✕</button>
+    </div>`;
+  }).join('');
+
+  const bars = barsData.map(h => {
+    const h2 = Math.round(h * 0.6);
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;">
+      <div style="display:flex;align-items:flex-end;gap:2px;height:44px;width:100%;justify-content:center;">
+        <div class="bar" style="height:${h}%;width:40%;"></div>
+        <div class="bar saida" style="height:${h2}%;width:40%;"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const clienteOptions = '<option>Nenhum</option>' + clientes.map(c => `<option>${c.nome}</option>`).join('');
+
+  return `<div class="app">
+    ${topbarAndMenu('caixa','caixa')}
+    <div class="body">
+      <div class="toprow">
+        <div class="monthnav"><button>‹</button><span>Julho de 2026</span><button>›</button></div>
+        <button class="eyebtn" onclick="toggleEye()" id="eyeBtn" aria-label="Ocultar valores">👁</button>
+      </div>
+      <div class="todaycard"><div><div class="lbl">Faturamento de hoje</div><div class="val" id="todayVal">${m(faturamentoHoje)}</div></div>☀</div>
+      <div class="cards" id="monthCards">
+        <div class="card"><span class="lbl">Entradas do mês</span><span class="val" style="color:var(--green);">${m(2340)}</span></div>
+        <div class="card"><span class="lbl">Saídas do mês</span><span class="val" style="color:var(--rose-dark);">${m(610)}</span></div>
+        <div class="card"><span class="lbl">Saldo do mês</span><span class="val">${m(1730)}</span></div>
+      </div>
+      <div class="panel">
+        <h2>Novo lançamento</h2>
+        <div class="toggle"><button class="active entrada">↑ Entrada</button><button class="saida">↓ Saída</button></div>
+        <div class="grid2"><div><label>Data</label><input type="date"></div><div><label>Valor (R$)</label><input placeholder="0,00"></div></div>
+        <div class="grid2"><div><label>Categoria</label><select><option>Manicure</option></select></div><div><label>Pagamento</label><select><option>Pix</option></select></div></div>
+        <label>Cliente (opcional)</label><select>${clienteOptions}</select>
+        <label>Descrição (opcional)</label><input placeholder="Ex: Cliente Maria - manicure">
+        <button class="addbtn">+ Adicionar lançamento</button>
+      </div>
+      <div class="panel"><h2>Entradas x Saídas (6 meses)</h2><div class="bars">${bars}</div></div>
+      <div class="panel">
+        <div class="listhead"><h2 style="margin:0;">Lançamentos do mês</h2><select class="filter"><option>Todas</option></select></div>
+        ${rows}
+      </div>
+    </div>
+  </div>`;
+}
+
+function categoriasScreen(){
+  function block(tipo, label){
+    const items = categorias[tipo].map(c => `<div class="entry"><span style="font-size:13px;flex:1;">${c}</span>✎</div>`).join('');
+    return `<div class="panel"><h2>${label}</h2>${items}<button class="addbtn" style="margin-top:8px;">+ Nova categoria</button></div>`;
+  }
+  return `<div class="app">
+    ${topbarAndMenu('categorias','categorias')}
+    <div class="body">${block('entrada','Categorias de entrada')}${block('saida','Categorias de saída')}</div>
+  </div>`;
+}
+
+function clientesScreen(){
+  const rows = clientes.map(c => {
+    const badge = c.saldo > 0
+      ? `<span class="pill" style="background:var(--blush);color:var(--rose-dark);">Deve ${m(c.saldo)}</span>`
+      : `<span class="pill" style="background:#eef5ef;color:var(--green);">Em dia</span>`;
+    return `<div class="entry"><div style="flex:1;"><div class="desc">${c.nome}</div><div class="meta">${c.tel}</div></div>${badge}</div>`;
+  }).join('');
+  return `<div class="app">
+    ${topbarAndMenu('clientes','clientes')}
+    <div class="body"><div class="panel"><h2>Clientes cadastrados</h2>${rows}<button class="addbtn" style="margin-top:8px;">+ Novo cliente</button></div></div>
+  </div>`;
+}
+
+function vendaPrazoScreen(){
+  const rows = vendasPrazo.map(v => {
+    const badge = v.status === 'paga'
+      ? `<span class="pill" style="background:#eef5ef;color:var(--green);">Paga</span>`
+      : `<span class="pill" style="background:var(--blush);color:var(--rose-dark);">Pendente</span>`;
+    return `<div class="entry"><div style="flex:1;"><div class="desc">${v.cliente}</div><div class="meta">${v.desc} · vence ${v.venc}</div></div><span class="val" style="margin-right:6px;">${m(v.valor)}</span>${badge}</div>`;
+  }).join('');
+  return `<div class="app">
+    ${topbarAndMenu('vendaprazo','vendaprazo')}
+    <div class="body"><div class="panel"><h2>Vendas a prazo</h2>${rows}<button class="addbtn" style="margin-top:8px;">+ Nova venda a prazo</button></div></div>
+  </div>`;
+}
+
+function perfilScreen(){
+  return `<div class="app">
+    ${topbarAndMenu('perfil','perfil')}
+    <div class="body"><div class="panel">
+      <h2>Meus dados</h2>
+      <label>Nome do negócio</label><input value="${businessName}">
+      <label>E-mail</label><input value="contato@julianaestetica.com">
+      <label>Nova senha</label><input type="password" placeholder="Deixe em branco para manter">
+      <button class="addbtn">Salvar alterações</button>
+    </div></div>
+  </div>`;
+}
+
+document.getElementById('screen-landing').innerHTML = landingScreen();
+document.getElementById('screen-caixa').innerHTML = caixaScreen();
+document.getElementById('screen-categorias').innerHTML = categoriasScreen();
+document.getElementById('screen-clientes').innerHTML = clientesScreen();
+document.getElementById('screen-vendaprazo').innerHTML = vendaPrazoScreen();
+document.getElementById('screen-perfil').innerHTML = perfilScreen();
+
+function toggleEye(){
+  valuesHidden = !valuesHidden;
+  document.getElementById('screen-caixa').innerHTML = caixaScreen();
+}
+
+const nav = document.getElementById('pageNav');
+[['landing','Landing'],['caixa','Caixa'],['categorias','Categorias'],['clientes','Clientes'],['vendaprazo','Venda a prazo'],['perfil','Perfil']]
+  .forEach(([id,label]) => {
+    const btn = document.createElement('button');
+    btn.textContent = label;
+    btn.onclick = () => document.getElementById('screen-'+id).scrollIntoView({behavior:'smooth', block:'center'});
+    nav.appendChild(btn);
+  });
+</script>
+</body>
+</html>

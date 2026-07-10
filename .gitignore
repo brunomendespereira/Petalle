@@ -1,0 +1,35 @@
+node_modules/
+.next/
+out/
+dist/
+
+# Env
+.env
+.env.local
+
+# SQLite local
+prisma/dev.db
+prisma/dev.db-journal
+data/
+
+# PWA generated (service worker + manifest gerados no build)
+public/sw.js
+public/workbox-*.js
+
+# Dev workflow tracker (artefato local, não versionado — o template em
+# .claude/skills/dev-workflow/tasks.md continua versionado)
+/tasks.md
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS
+.DS_Store
+
+# Testing
+coverage/
+
+# IDE
+.vscode/
+.idea/
