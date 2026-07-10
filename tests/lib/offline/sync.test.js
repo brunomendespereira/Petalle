@@ -118,6 +118,54 @@ describe('flushQueue', () => {
   });
 });
 
+describe('flushQueue — pagamento de venda a prazo', () => {
+  it('envia a mutação "pay" para /pay e remapeia o id temporário do cashEntry criado offline', async () => {
+    const tempCashEntryId = 'temp-cash-1';
+
+    await localDb.creditSales.put({
+      id: 'sale-1',
+      clientId: 'client-1',
+      status: 'paga',
+      cashEntryId: tempCashEntryId,
+    });
+    await localDb.cashEntries.put({ id: tempCashEntryId, type: 'entrada', value: 65 });
+
+    await localDb.mutationQueue.add({
+      entity: 'creditSales',
+      op: 'pay',
+      recordId: 'sale-1',
+      payload: {
+        cashEntry: { id: tempCashEntryId, type: 'entrada', value: 65 },
+        paymentMethod: 'Pix',
+        paidAt: '2026-07-10',
+      },
+      createdAt: 1,
+      status: 'pending',
+    });
+
+    fetch.mockResolvedValueOnce(
+      jsonResponse({
+        creditSale: { id: 'sale-1', status: 'paga', cashEntryId: 'real-cash-1' },
+        cashEntry: { id: 'real-cash-1', type: 'entrada', value: 65 },
+      })
+    );
+
+    await flushQueue();
+
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/credit-sales/sale-1/pay',
+      expect.objectContaining({ method: 'POST' })
+    );
+
+    expect(await localDb.cashEntries.get(tempCashEntryId)).toBeUndefined();
+    expect(await localDb.cashEntries.get('real-cash-1')).toMatchObject({ value: 65 });
+
+    const localSale = await localDb.creditSales.get('sale-1');
+    expect(localSale.cashEntryId).toBe('real-cash-1');
+    expect(await pendingMutationsCount()).toBe(0);
+  });
+});
+
 describe('pullChanges', () => {
   it('mescla registros do servidor no Dexie, ignorando ids com mutação pendente', async () => {
     await localDb.mutationQueue.add({

@@ -6,7 +6,9 @@ vi.mock('@/lib/offline/sync', () => ({
   flushQueue: (...args) => flushQueue(...args),
 }));
 
-const { createRecord, updateRecord, deleteRecord } = await import('@/lib/offline/mutations');
+const { createRecord, updateRecord, deleteRecord, payCreditSale } = await import(
+  '@/lib/offline/mutations'
+);
 
 function setOnline(value) {
   Object.defineProperty(navigator, 'onLine', { value, configurable: true });
@@ -19,6 +21,8 @@ beforeEach(() => {
 afterEach(async () => {
   flushQueue.mockClear();
   await localDb.clients.clear();
+  await localDb.creditSales.clear();
+  await localDb.cashEntries.clear();
   await localDb.mutationQueue.clear();
 });
 
@@ -62,6 +66,43 @@ describe('updateRecord', () => {
 
     const queued = await localDb.mutationQueue.where({ op: 'update' }).toArray();
     expect(queued).toHaveLength(1);
+  });
+});
+
+describe('payCreditSale', () => {
+  it('marca a venda como paga e cria localmente o lançamento de entrada correspondente', async () => {
+    await localDb.creditSales.put({
+      id: 'sale-1',
+      clientId: 'client-1',
+      description: 'Design de sobrancelha',
+      value: 65,
+      status: 'pendente',
+    });
+    flushQueue.mockClear();
+
+    const updated = await payCreditSale('sale-1', {
+      paymentMethod: 'Pix',
+      paidAt: '2026-07-10',
+    });
+
+    expect(updated.status).toBe('paga');
+    expect(updated.cashEntryId).toBeTruthy();
+
+    const localSale = await localDb.creditSales.get('sale-1');
+    expect(localSale.status).toBe('paga');
+
+    const localEntry = await localDb.cashEntries.get(updated.cashEntryId);
+    expect(localEntry).toMatchObject({
+      type: 'entrada',
+      value: 65,
+      clientId: 'client-1',
+      paymentMethod: 'Pix',
+    });
+
+    const queued = await localDb.mutationQueue.where({ op: 'pay' }).toArray();
+    expect(queued).toHaveLength(1);
+    expect(queued[0].recordId).toBe('sale-1');
+    expect(flushQueue).toHaveBeenCalledTimes(1);
   });
 });
 

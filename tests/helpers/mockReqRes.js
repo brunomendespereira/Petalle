@@ -1,5 +1,11 @@
-export function mockReq({ method = 'POST', body = {}, cookies = {}, headers = {} } = {}) {
-  return { method, body, cookies, headers };
+export function mockReq({
+  method = 'POST',
+  body = {},
+  cookies = {},
+  headers = {},
+  query = {},
+} = {}) {
+  return { method, body, cookies, headers, query };
 }
 
 export function mockRes() {
