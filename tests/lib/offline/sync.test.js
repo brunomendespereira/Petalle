@@ -1,0 +1,155 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import localDb from '@/lib/offline/localDb';
+import { flushQueue, pullChanges, pendingMutationsCount } from '@/lib/offline/sync';
+
+function jsonResponse(body, ok = true) {
+  return { ok, status: ok ? 200 : 500, json: async () => body };
+}
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn());
+});
+
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await Promise.all([
+    localDb.clients.clear(),
+    localDb.creditSales.clear(),
+    localDb.cashEntries.clear(),
+    localDb.categories.clear(),
+    localDb.mutationQueue.clear(),
+    localDb.syncMeta.clear(),
+  ]);
+});
+
+describe('flushQueue', () => {
+  it('envia uma mutação de criação e remapeia o id temporário para o id real', async () => {
+    const tempId = 'temp-client-1';
+    await localDb.clients.put({ id: tempId, name: 'Camila Souza' });
+    await localDb.mutationQueue.add({
+      entity: 'clients',
+      op: 'create',
+      recordId: tempId,
+      payload: { id: tempId, name: 'Camila Souza' },
+      createdAt: 1,
+      status: 'pending',
+    });
+
+    fetch.mockResolvedValueOnce(jsonResponse({ item: { id: 'real-client-1', name: 'Camila Souza' } }));
+
+    await flushQueue();
+
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/clients',
+      expect.objectContaining({ method: 'POST' })
+    );
+    expect(await localDb.clients.get(tempId)).toBeUndefined();
+    expect(await localDb.clients.get('real-client-1')).toMatchObject({ name: 'Camila Souza' });
+    expect(await pendingMutationsCount()).toBe(0);
+  });
+
+  it('propaga o id remapeado para uma mutação dependente ainda na fila', async () => {
+    const tempClientId = 'temp-client-2';
+    const tempSaleId = 'temp-sale-1';
+
+    await localDb.clients.put({ id: tempClientId, name: 'Fernanda Lima' });
+    await localDb.creditSales.put({
+      id: tempSaleId,
+      clientId: tempClientId,
+      description: 'Design de sobrancelha',
+      value: 65,
+    });
+
+    await localDb.mutationQueue.add({
+      entity: 'clients',
+      op: 'create',
+      recordId: tempClientId,
+      payload: { id: tempClientId, name: 'Fernanda Lima' },
+      createdAt: 1,
+      status: 'pending',
+    });
+    await localDb.mutationQueue.add({
+      entity: 'creditSales',
+      op: 'create',
+      recordId: tempSaleId,
+      payload: { id: tempSaleId, clientId: tempClientId, description: 'Design de sobrancelha', value: 65 },
+      createdAt: 2,
+      status: 'pending',
+    });
+
+    fetch
+      .mockResolvedValueOnce(jsonResponse({ item: { id: 'real-client-2', name: 'Fernanda Lima' } }))
+      .mockResolvedValueOnce(jsonResponse({ item: { id: 'real-sale-1', clientId: 'real-client-2' } }));
+
+    await flushQueue();
+
+    const [, secondCallArgs] = fetch.mock.calls[1];
+    const sentBody = JSON.parse(secondCallArgs.body);
+    expect(sentBody.clientId).toBe('real-client-2');
+
+    const localSale = await localDb.creditSales.get('real-sale-1');
+    expect(localSale.clientId).toBe('real-client-2');
+  });
+
+  it('para de processar e mantém o item na fila quando a sincronização falha', async () => {
+    await localDb.mutationQueue.add({
+      entity: 'clients',
+      op: 'create',
+      recordId: 'temp-x',
+      payload: { id: 'temp-x', name: 'Ana' },
+      createdAt: 1,
+      status: 'pending',
+    });
+    await localDb.mutationQueue.add({
+      entity: 'clients',
+      op: 'create',
+      recordId: 'temp-y',
+      payload: { id: 'temp-y', name: 'Bia' },
+      createdAt: 2,
+      status: 'pending',
+    });
+
+    fetch.mockResolvedValueOnce(jsonResponse({}, false));
+
+    await flushQueue();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(await pendingMutationsCount()).toBe(2);
+  });
+});
+
+describe('pullChanges', () => {
+  it('mescla registros do servidor no Dexie, ignorando ids com mutação pendente', async () => {
+    await localDb.mutationQueue.add({
+      entity: 'clients',
+      op: 'update',
+      recordId: 'client-pendente',
+      payload: { id: 'client-pendente', name: 'Versão local (não sincronizada)' },
+      createdAt: 1,
+      status: 'pending',
+    });
+    await localDb.clients.put({ id: 'client-pendente', name: 'Versão local (não sincronizada)' });
+
+    fetch.mockImplementation((url) => {
+      if (url.startsWith('/api/clients')) {
+        return Promise.resolve(
+          jsonResponse({
+            items: [
+              { id: 'client-pendente', name: 'Versão do servidor (desatualizada)' },
+              { id: 'client-novo', name: 'Cliente vindo de outro dispositivo' },
+            ],
+          })
+        );
+      }
+      return Promise.resolve(jsonResponse({ items: [] }));
+    });
+
+    await pullChanges();
+
+    const pendente = await localDb.clients.get('client-pendente');
+    expect(pendente.name).toBe('Versão local (não sincronizada)');
+
+    const novo = await localDb.clients.get('client-novo');
+    expect(novo.name).toBe('Cliente vindo de outro dispositivo');
+  });
+});
