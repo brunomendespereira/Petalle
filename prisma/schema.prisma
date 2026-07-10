@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  businessName String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  categories     Category[]
+  clients        Client[]
+  cashEntries    CashEntry[]
+  creditSales    CreditSale[]
+  passwordResets PasswordReset[]
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+enum EntryType {
+  entrada
+  saida
+}
+
+// updatedAt em Category/Client/CashEntry/CreditSale existe para resolver
+// conflitos de sincronização offline por last-write-wins (ver CLAUDE.md).
+model Category {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  type      EntryType
+  updatedAt DateTime  @updatedAt
+
+  cashEntries CashEntry[]
+
+  @@index([userId])
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cashEntries CashEntry[]
+  creditSales CreditSale[]
+
+  @@index([userId])
+}
+
+model CashEntry {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          EntryType
+  date          DateTime
+  value         Float
+  categoryId    String?
+  category      Category? @relation(fields: [categoryId], references: [id])
+  clientId      String?
+  client        Client?   @relation(fields: [clientId], references: [id])
+  paymentMethod String
+  description   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  creditSale    CreditSale?
+
+  @@index([userId, date])
+}
+
+enum CreditSaleStatus {
+  pendente
+  paga
+}
+
+model CreditSale {
+  id            String           @id @default(cuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId      String
+  client        Client           @relation(fields: [clientId], references: [id])
+  description   String
+  value         Float
+  dueDate       DateTime
+  status        CreditSaleStatus @default(pendente)
+  paidAt        DateTime?
+  paymentMethod String?
+  cashEntryId   String?          @unique
+  cashEntry     CashEntry?       @relation(fields: [cashEntryId], references: [id])
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([userId, status])
+}
