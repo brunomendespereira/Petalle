@@ -11,6 +11,22 @@ export default defineConfig({
       '@': fileURLToPath(new URL('.', import.meta.url)),
     },
   },
+  // Next.js aceita JSX em arquivos .js nativamente (SWC); o esbuild do Vite
+  // não, por padrão — precisa ser dito explicitamente para os testes
+  // conseguirem transformar pages/*.js.
+  esbuild: {
+    loader: 'jsx',
+    include: /.*\.jsx?$/,
+    // Vite exclui .js do parsing de JSX por padrão (só cobre .jsx/.tsx);
+    // como as páginas do Next.js usam .js com JSX, é preciso zerar o
+    // exclude default (`/\.js$/`) explicitamente.
+    exclude: [],
+  },
+  optimizeDeps: {
+    esbuildOptions: {
+      loader: { '.js': 'jsx' },
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',

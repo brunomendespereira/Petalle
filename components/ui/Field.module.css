@@ -1,0 +1,28 @@
+.field {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.label {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.control {
+  width: 100%;
+  padding: 9px;
+  border: 1.3px solid var(--line);
+  border-radius: 9px;
+  font-size: 13.5px;
+  background: #fffdfc;
+  color: var(--charcoal);
+  font-family: inherit;
+}
+
+.control:focus {
+  outline: none;
+  border-color: var(--rose);
+}

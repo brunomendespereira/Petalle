@@ -1,0 +1,84 @@
+.wrapper {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+
+.logo {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 16px;
+  color: var(--rose-dark);
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hamb {
+  border: none;
+  background: none;
+  font-size: 20px;
+  color: var(--rose-dark);
+  padding: 2px 4px;
+}
+
+.dropdown {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.dropitem {
+  display: block;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  border: none;
+  background: none;
+}
+
+.dropitem.active {
+  background: var(--blush);
+  color: var(--rose-dark);
+}
+
+.badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badgeSynced {
+  color: var(--green);
+  background: var(--entrada-bg);
+}
+
+.badgePending {
+  color: var(--rose-dark);
+  background: var(--blush);
+}
+
+.badgeOffline {
+  color: var(--muted);
+  background: var(--cream);
+}

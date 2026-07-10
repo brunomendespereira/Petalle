@@ -1,0 +1,22 @@
+.pill {
+  font-size: 10.5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.positive {
+  background: var(--entrada-bg);
+  color: var(--green);
+}
+
+.negative {
+  background: var(--saida-bg);
+  color: var(--rose-dark);
+}
+
+.neutral {
+  background: var(--blush);
+  color: var(--rose-dark);
+}
