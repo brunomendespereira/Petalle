@@ -1,0 +1,56 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.row:last-of-type {
+  border-bottom: none;
+}
+
+.name {
+  flex: 1;
+  font-size: 13px;
+}
+
+.iconBtn {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 2px 4px;
+}
+
+.editInput {
+  flex: 1;
+  padding: 7px 8px;
+  border: 1.3px solid var(--rose);
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.addForm {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.addForm input {
+  flex: 1;
+  padding: 9px;
+  border: 1.3px solid var(--line);
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-family: inherit;
+  background: #fffdfc;
+  color: var(--charcoal);
+}
+
+.error {
+  font-size: 12px;
+  color: var(--rose-dark);
+  margin: 4px 0 0;
+}
