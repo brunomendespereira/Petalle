@@ -70,4 +70,26 @@ describe('Login', () => {
     expect(saveSession).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Entrar' })).not.toBeDisabled();
   });
+
+  it('não confunde uma resposta de erro do servidor sem corpo JSON com falha de rede', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => {
+        throw new SyntaxError('Unexpected token I in JSON at position 0');
+      },
+    });
+
+    render(<Login />);
+
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'a@a.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'senha123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(await screen.findByText('Não foi possível entrar. Tente novamente.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Sem conexão. Verifique sua internet e tente novamente.')
+    ).not.toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
 });

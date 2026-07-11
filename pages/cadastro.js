@@ -25,12 +25,20 @@ export default function Cadastro() {
     setError(null);
     setLoading(true);
 
+    let response;
     try {
-      const response = await fetch('/api/auth/register', {
+      response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
+    } catch {
+      setError('Sem conexão. Verifique sua internet e tente novamente.');
+      setLoading(false);
+      return;
+    }
+
+    try {
       const data = await response.json();
 
       if (!response.ok) {
@@ -42,7 +50,10 @@ export default function Cadastro() {
       triggerSync();
       router.push('/bem-vindo');
     } catch {
-      setError('Sem conexão. Verifique sua internet e tente novamente.');
+      // A conexão funcionou (fetch não rejeitou); o problema foi processar
+      // a resposta (ex.: erro 500 do servidor sem corpo JSON) — não é uma
+      // falha de rede, então não usamos a mensagem "Sem conexão" aqui.
+      setError('Não foi possível criar a conta. Tente novamente.');
     } finally {
       setLoading(false);
     }
