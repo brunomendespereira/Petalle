@@ -35,3 +35,6 @@ coverage/
 # IDE
 .vscode/
 .idea/
+
+# Artefato interno de sessão do Claude Code (agendamento), não é do projeto
+.claude/scheduled_tasks.lock
