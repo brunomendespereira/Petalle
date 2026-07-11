@@ -56,4 +56,20 @@ describe('POST /api/clients', () => {
     await handler(authedReq({ method: 'POST', body: {} }), res);
     expect(res.statusCode).toBe(400);
   });
+
+  it('é idempotente para o mesmo clientGeneratedId (retry após resposta perdida)', async () => {
+    const body = { name: 'Fernanda Lima', clientGeneratedId: 'temp-uuid-1' };
+
+    const first = mockRes();
+    await handler(authedReq({ method: 'POST', body }), first);
+    expect(first.statusCode).toBe(201);
+
+    const second = mockRes();
+    await handler(authedReq({ method: 'POST', body }), second);
+
+    expect(second.body.item.id).toBe(first.body.item.id);
+
+    const all = await db.client.findMany({ where: { userId: user.id } });
+    expect(all).toHaveLength(1);
+  });
 });

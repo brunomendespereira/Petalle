@@ -85,4 +85,17 @@ describe('POST /api/categories', () => {
     await handler(authedReq({ method: 'POST', body: { name: 'X', type: 'invalido' } }), res);
     expect(res.statusCode).toBe(400);
   });
+
+  it('é idempotente para o mesmo clientGeneratedId (retry após resposta perdida)', async () => {
+    const body = { name: 'Massagem', type: 'entrada', clientGeneratedId: 'temp-uuid-1' };
+
+    const first = mockRes();
+    await handler(authedReq({ method: 'POST', body }), first);
+
+    const second = mockRes();
+    await handler(authedReq({ method: 'POST', body }), second);
+
+    expect(second.body.item.id).toBe(first.body.item.id);
+    expect(await db.category.count({ where: { userId: user.id } })).toBe(1);
+  });
 });

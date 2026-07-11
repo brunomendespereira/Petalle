@@ -104,4 +104,23 @@ describe('POST /api/cash-entries', () => {
     await handler(authedReq({ method: 'POST', body: { type: 'entrada' } }), res);
     expect(res.statusCode).toBe(400);
   });
+
+  it('é idempotente para o mesmo clientGeneratedId (retry após resposta perdida)', async () => {
+    const body = {
+      type: 'entrada',
+      date: '2026-07-10',
+      value: 45,
+      paymentMethod: 'Pix',
+      clientGeneratedId: 'temp-uuid-1',
+    };
+
+    const first = mockRes();
+    await handler(authedReq({ method: 'POST', body }), first);
+
+    const second = mockRes();
+    await handler(authedReq({ method: 'POST', body }), second);
+
+    expect(second.body.item.id).toBe(first.body.item.id);
+    expect(await db.cashEntry.count({ where: { userId: user.id } })).toBe(1);
+  });
 });

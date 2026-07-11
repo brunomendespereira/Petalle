@@ -44,51 +44,60 @@ enum EntryType {
 // updatedAt em Category/Client/CashEntry/CreditSale existe para resolver
 // conflitos de sincronização offline por last-write-wins (ver CLAUDE.md).
 model Category {
-  id        String    @id @default(cuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  type      EntryType
-  updatedAt DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String
+  type              EntryType
+  // Preenchido pelo id temporário (crypto.randomUUID()) gerado offline na
+  // criação. Permite que um retry de POST (ex.: resposta perdida por queda
+  // de conexão) seja idempotente em vez de criar um registro duplicado.
+  clientGeneratedId String?
+  updatedAt         DateTime  @updatedAt
 
   cashEntries CashEntry[]
 
+  @@unique([userId, clientGeneratedId])
   @@index([userId])
 }
 
 model Client {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  phone     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String
+  phone             String?
+  clientGeneratedId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   cashEntries CashEntry[]
   creditSales CreditSale[]
 
+  @@unique([userId, clientGeneratedId])
   @@index([userId])
 }
 
 model CashEntry {
-  id            String    @id @default(cuid())
-  userId        String
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type          EntryType
-  date          DateTime
-  value         Float
-  categoryId    String?
-  category      Category? @relation(fields: [categoryId], references: [id])
-  clientId      String?
-  client        Client?   @relation(fields: [clientId], references: [id])
-  paymentMethod String
-  description   String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type              EntryType
+  date              DateTime
+  value             Float
+  categoryId        String?
+  category          Category? @relation(fields: [categoryId], references: [id])
+  clientId          String?
+  client            Client?   @relation(fields: [clientId], references: [id])
+  paymentMethod     String
+  description       String?
+  clientGeneratedId String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   creditSale    CreditSale?
 
+  @@unique([userId, clientGeneratedId])
   @@index([userId, date])
 }
 
@@ -98,21 +107,23 @@ enum CreditSaleStatus {
 }
 
 model CreditSale {
-  id            String           @id @default(cuid())
-  userId        String
-  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  clientId      String
-  client        Client           @relation(fields: [clientId], references: [id])
-  description   String
-  value         Float
-  dueDate       DateTime
-  status        CreditSaleStatus @default(pendente)
-  paidAt        DateTime?
-  paymentMethod String?
-  cashEntryId   String?          @unique
-  cashEntry     CashEntry?       @relation(fields: [cashEntryId], references: [id])
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId          String
+  client            Client           @relation(fields: [clientId], references: [id])
+  description       String
+  value             Float
+  dueDate           DateTime
+  status            CreditSaleStatus @default(pendente)
+  paidAt            DateTime?
+  paymentMethod     String?
+  cashEntryId       String?          @unique
+  cashEntry         CashEntry?       @relation(fields: [cashEntryId], references: [id])
+  clientGeneratedId String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
+  @@unique([userId, clientGeneratedId])
   @@index([userId, status])
 }
