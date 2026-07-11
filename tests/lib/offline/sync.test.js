@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import localDb from '@/lib/offline/localDb';
 import { flushQueue, pullChanges, pendingMutationsCount } from '@/lib/offline/sync';
 
-function jsonResponse(body, ok = true) {
-  return { ok, status: ok ? 200 : 500, json: async () => body };
+function jsonResponse(body, ok = true, status = ok ? 200 : 500) {
+  return { ok, status, json: async () => body };
 }
 
 beforeEach(() => {
@@ -91,7 +91,7 @@ describe('flushQueue', () => {
     expect(localSale.clientId).toBe('real-client-2');
   });
 
-  it('para de processar e mantém o item na fila quando a sincronização falha', async () => {
+  it('para de processar e mantém os itens na fila quando o servidor falha (5xx) — pode ser transitório', async () => {
     await localDb.mutationQueue.add({
       entity: 'clients',
       op: 'create',
@@ -109,12 +109,59 @@ describe('flushQueue', () => {
       status: 'pending',
     });
 
-    fetch.mockResolvedValueOnce(jsonResponse({}, false));
+    fetch.mockResolvedValueOnce(jsonResponse({}, false, 500));
 
     await flushQueue();
 
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(await pendingMutationsCount()).toBe(2);
+  });
+
+  it('descarta uma mutação rejeitada em definitivo (4xx) em vez de travar a fila para sempre', async () => {
+    await localDb.clients.put({ id: 'temp-y', name: 'Bia' });
+    await localDb.mutationQueue.add({
+      entity: 'clients',
+      op: 'create',
+      recordId: 'temp-x',
+      payload: { id: 'temp-x', name: 'Ana' },
+      createdAt: 1,
+      status: 'pending',
+    });
+    await localDb.mutationQueue.add({
+      entity: 'clients',
+      op: 'create',
+      recordId: 'temp-y',
+      payload: { id: 'temp-y', name: 'Bia' },
+      createdAt: 2,
+      status: 'pending',
+    });
+
+    fetch
+      .mockResolvedValueOnce(jsonResponse({ error: 'Nome inválido' }, false, 400))
+      .mockResolvedValueOnce(jsonResponse({ item: { id: 'real-y', name: 'Bia' } }));
+
+    await flushQueue();
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(await pendingMutationsCount()).toBe(0);
+    expect(await localDb.clients.get('real-y')).toMatchObject({ name: 'Bia' });
+  });
+
+  it('mantém a mutação na fila em caso de 401 (sessão expirada), em vez de descartar', async () => {
+    await localDb.mutationQueue.add({
+      entity: 'clients',
+      op: 'create',
+      recordId: 'temp-x',
+      payload: { id: 'temp-x', name: 'Ana' },
+      createdAt: 1,
+      status: 'pending',
+    });
+
+    fetch.mockResolvedValueOnce(jsonResponse({ error: 'Não autenticado' }, false, 401));
+
+    await flushQueue();
+
+    expect(await pendingMutationsCount()).toBe(1);
   });
 });
 
