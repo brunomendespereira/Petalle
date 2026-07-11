@@ -117,6 +117,11 @@ describe('deleteRecord', () => {
 
     const queued = await localDb.mutationQueue.where({ op: 'delete' }).toArray();
     expect(queued).toHaveLength(1);
-    expect(queued[0].payload).toBeNull();
+    // O registro apagado vai no payload da mutação — se o servidor rejeitar
+    // a exclusão em definitivo (ex.: vínculo criado em outro dispositivo,
+    // ainda não sincronizado localmente quando o guard checou), o sync
+    // engine precisa desse payload para restaurar o registro localmente
+    // em vez de deixá-lo sumir da UI para sempre.
+    expect(queued[0].payload).toMatchObject({ id: record.id, name: 'Camila Souza' });
   });
 });

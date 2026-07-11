@@ -172,6 +172,38 @@ describe('flushQueue', () => {
     expect(await pendingMutationsCount()).toBe(0);
     expect(await localDb.clients.get('real-y')).toMatchObject({ name: 'Bia' });
   });
+
+  it('restaura localmente um registro cuja exclusão foi rejeitada em definitivo (409) pelo servidor', async () => {
+    // O guard local (ex.: pages/caixa.js) pode deixar passar uma exclusão
+    // que o servidor rejeita — cenário multi-dispositivo em que o vínculo
+    // ainda não chegou via pullChanges. deleteRecord já apagou o registro
+    // do Dexie antes de enfileirar; o payload guarda o registro original
+    // para que ele possa ser restaurado se a exclusão não vingar.
+    const entry = {
+      id: 'entry-1',
+      userId: 'user-1',
+      type: 'entrada',
+      value: 65,
+      description: 'Design de sobrancelha',
+    };
+    await localDb.mutationQueue.add({
+      entity: 'cashEntries',
+      op: 'delete',
+      recordId: 'entry-1',
+      payload: entry,
+      createdAt: 1,
+      status: 'pending',
+    });
+
+    fetch.mockResolvedValueOnce(
+      jsonResponse({ error: 'Não é possível excluir...' }, false, 409)
+    );
+
+    await flushQueue();
+
+    expect(await pendingMutationsCount()).toBe(0);
+    expect(await localDb.cashEntries.get('entry-1')).toMatchObject(entry);
+  });
 });
 
 describe('flushQueue — pagamento de venda a prazo', () => {
