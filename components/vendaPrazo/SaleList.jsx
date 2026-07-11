@@ -52,7 +52,7 @@ function PayForm({ sale, onPay, onCancel }) {
   );
 }
 
-function SaleRow({ sale, clientName, onPay }) {
+function SaleRow({ sale, clientName, categoryName, onPay }) {
   const [paying, setPaying] = useState(false);
   const isPaid = sale.status === 'paga';
 
@@ -63,6 +63,7 @@ function SaleRow({ sale, clientName, onPay }) {
           <div className={styles.client}>{clientName}</div>
           <div className={styles.meta}>
             {sale.description} · vence {parseLocalDate(sale.dueDate).toLocaleDateString('pt-BR')}
+            {categoryName && ` · ${categoryName}`}
           </div>
           {!isPaid && !paying && (
             <button type="button" className={styles.payLink} onClick={() => setPaying(true)}>
@@ -87,7 +88,7 @@ function SaleRow({ sale, clientName, onPay }) {
   );
 }
 
-export default function SaleList({ sales, clients, onPay }) {
+export default function SaleList({ sales, clients, categories, onPay }) {
   if (sales.length === 0) {
     return <p className={styles.empty}>Nenhuma venda a prazo cadastrada ainda.</p>;
   }
@@ -96,10 +97,20 @@ export default function SaleList({ sales, clients, onPay }) {
     return clients.find((client) => client.id === clientId)?.name ?? 'Cliente removido';
   }
 
+  function categoryName(categoryId) {
+    return categories.find((category) => category.id === categoryId)?.name;
+  }
+
   return (
     <div>
       {sales.map((sale) => (
-        <SaleRow key={sale.id} sale={sale} clientName={clientName(sale.clientId)} onPay={onPay} />
+        <SaleRow
+          key={sale.id}
+          sale={sale}
+          clientName={clientName(sale.clientId)}
+          categoryName={categoryName(sale.categoryId)}
+          onPay={onPay}
+        />
       ))}
     </div>
   );

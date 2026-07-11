@@ -19,6 +19,11 @@ function VendaPrazoContent({ user }) {
     [user.id],
     []
   );
+  const categories = useLiveQuery(
+    () => localDb.categories.where('userId').equals(user.id).toArray(),
+    [user.id],
+    []
+  );
 
   const sortedSales = useMemo(
     () =>
@@ -40,10 +45,10 @@ function VendaPrazoContent({ user }) {
   return (
     <>
       <Card title="Vendas a prazo">
-        <SaleList sales={sortedSales} clients={clients} onPay={handlePay} />
+        <SaleList sales={sortedSales} clients={clients} categories={categories} onPay={handlePay} />
       </Card>
       <Card title="Nova venda a prazo">
-        <NewSaleForm clients={clients} onAdd={handleAdd} />
+        <NewSaleForm clients={clients} categories={categories} onAdd={handleAdd} />
       </Card>
     </>
   );
