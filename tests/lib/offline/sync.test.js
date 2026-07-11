@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import localDb from '@/lib/offline/localDb';
-import { flushQueue, pullChanges, pendingMutationsCount } from '@/lib/offline/sync';
+
+const hasSession = vi.fn(() => true);
+vi.mock('@/lib/session', () => ({
+  hasSession: (...args) => hasSession(...args),
+}));
+
+const { flushQueue, pullChanges, pendingMutationsCount, triggerSync } = await import(
+  '@/lib/offline/sync'
+);
 
 function jsonResponse(body, ok = true, status = ok ? 200 : 500) {
   return { ok, status, json: async () => body };
@@ -8,6 +16,7 @@ function jsonResponse(body, ok = true, status = ok ? 200 : 500) {
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn());
+  hasSession.mockReturnValue(true);
 });
 
 afterEach(async () => {
@@ -91,6 +100,23 @@ describe('flushQueue', () => {
     expect(localSale.clientId).toBe('real-client-2');
   });
 
+  it('mantém a mutação na fila em caso de 401 (sessão expirada), em vez de descartar', async () => {
+    await localDb.mutationQueue.add({
+      entity: 'clients',
+      op: 'create',
+      recordId: 'temp-x',
+      payload: { id: 'temp-x', name: 'Ana' },
+      createdAt: 1,
+      status: 'pending',
+    });
+
+    fetch.mockResolvedValueOnce(jsonResponse({ error: 'Não autenticado' }, false, 401));
+
+    await flushQueue();
+
+    expect(await pendingMutationsCount()).toBe(1);
+  });
+
   it('para de processar e mantém os itens na fila quando o servidor falha (5xx) — pode ser transitório', async () => {
     await localDb.mutationQueue.add({
       entity: 'clients',
@@ -145,23 +171,6 @@ describe('flushQueue', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(await pendingMutationsCount()).toBe(0);
     expect(await localDb.clients.get('real-y')).toMatchObject({ name: 'Bia' });
-  });
-
-  it('mantém a mutação na fila em caso de 401 (sessão expirada), em vez de descartar', async () => {
-    await localDb.mutationQueue.add({
-      entity: 'clients',
-      op: 'create',
-      recordId: 'temp-x',
-      payload: { id: 'temp-x', name: 'Ana' },
-      createdAt: 1,
-      status: 'pending',
-    });
-
-    fetch.mockResolvedValueOnce(jsonResponse({ error: 'Não autenticado' }, false, 401));
-
-    await flushQueue();
-
-    expect(await pendingMutationsCount()).toBe(1);
   });
 });
 
@@ -246,5 +255,26 @@ describe('pullChanges', () => {
 
     const novo = await localDb.clients.get('client-novo');
     expect(novo.name).toBe('Cliente vindo de outro dispositivo');
+  });
+});
+
+describe('triggerSync', () => {
+  it('não faz nada quando não há sessão', () => {
+    hasSession.mockReturnValue(false);
+
+    triggerSync();
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('dispara flushQueue e pullChanges imediatamente quando há sessão', async () => {
+    fetch.mockResolvedValue(jsonResponse({ items: [] }));
+
+    triggerSync();
+    // flushQueue/pullChanges são fire-and-forget dentro de triggerSync;
+    // dá um instante pro microtask rodar antes de checar.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(fetch).toHaveBeenCalled();
   });
 });

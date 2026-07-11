@@ -6,6 +6,7 @@ import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import SEO from '@/components/seo/SEO';
 import { saveSession } from '@/lib/session';
+import { triggerSync } from '@/lib/offline/sync';
 import styles from '@/components/layout/AuthLayout.module.css';
 
 export default function Login() {
@@ -38,6 +39,7 @@ export default function Login() {
       }
 
       saveSession(data.user);
+      triggerSync();
       router.push('/bem-vindo');
     } finally {
       setLoading(false);

@@ -7,11 +7,15 @@ vi.mock('next/router', () => ({ useRouter: () => ({ push, pathname: '/login' }) 
 const saveSession = vi.fn();
 vi.mock('@/lib/session', () => ({ saveSession: (...a) => saveSession(...a) }));
 
+const triggerSync = vi.fn();
+vi.mock('@/lib/offline/sync', () => ({ triggerSync: (...a) => triggerSync(...a) }));
+
 const { default: Login } = await import('@/pages/login');
 
 beforeEach(() => {
   push.mockClear();
   saveSession.mockClear();
+  triggerSync.mockClear();
   vi.stubGlobal('fetch', vi.fn());
 });
 
@@ -30,6 +34,7 @@ describe('Login', () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/bem-vindo'));
     expect(saveSession).toHaveBeenCalledWith({ id: 'u1', businessName: 'Studio' });
+    expect(triggerSync).toHaveBeenCalled();
   });
 
   it('mostra a mensagem de erro retornada pela API sem redirecionar', async () => {

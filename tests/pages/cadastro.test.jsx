@@ -7,11 +7,15 @@ vi.mock('next/router', () => ({ useRouter: () => ({ push, pathname: '/cadastro' 
 const saveSession = vi.fn();
 vi.mock('@/lib/session', () => ({ saveSession: (...a) => saveSession(...a) }));
 
+const triggerSync = vi.fn();
+vi.mock('@/lib/offline/sync', () => ({ triggerSync: (...a) => triggerSync(...a) }));
+
 const { default: Cadastro } = await import('@/pages/cadastro');
 
 beforeEach(() => {
   push.mockClear();
   saveSession.mockClear();
+  triggerSync.mockClear();
   vi.stubGlobal('fetch', vi.fn());
 });
 
@@ -33,6 +37,7 @@ describe('Cadastro', () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/bem-vindo'));
     expect(saveSession).toHaveBeenCalledWith({ id: 'u1', businessName: 'Juliana Estética' });
+    expect(triggerSync).toHaveBeenCalled();
   });
 
   it('mostra erro de e-mail duplicado sem redirecionar', async () => {
