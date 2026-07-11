@@ -1,0 +1,57 @@
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.entry:last-of-type {
+  border-bottom: none;
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.phone {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.iconBtn {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 2px 4px;
+}
+
+.editRow {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+
+.editInput {
+  flex: 1;
+  padding: 7px 8px;
+  border: 1.3px solid var(--rose);
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.empty {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 8px 0;
+}
