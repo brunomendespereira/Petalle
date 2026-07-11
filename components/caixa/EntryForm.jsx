@@ -174,7 +174,7 @@ export default function EntryForm({ categories, clients, onSubmit, onAddClient }
       <Input
         label="Descrição (opcional)"
         name="description"
-        placeholder="Ex: Cliente Maria - manicure"
+        placeholder="Ex: Atendimento a domicílio"
         value={description}
         onChange={(event) => setDescription(event.target.value)}
       />

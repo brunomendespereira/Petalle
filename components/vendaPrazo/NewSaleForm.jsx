@@ -68,7 +68,7 @@ export default function NewSaleForm({ clients, categories, onAdd }) {
       <Input
         label="Descrição"
         name="description"
-        placeholder="Ex: Pacote unhas em gel"
+        placeholder="Ex: Combinado em 2 parcelas"
         value={description}
         onChange={(event) => setDescription(event.target.value)}
         required
