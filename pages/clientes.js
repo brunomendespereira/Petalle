@@ -9,6 +9,7 @@ import localDb from '@/lib/offline/localDb';
 import { createRecord, updateRecord, deleteRecord } from '@/lib/offline/mutations';
 import { getSessionUser } from '@/lib/session';
 import { computeClientBalance } from '@/lib/creditSaleCalculations';
+import SEO from '@/components/seo/SEO';
 
 const IN_USE_ERROR =
   'Não é possível excluir um cliente com lançamentos ou vendas a prazo vinculados.';
@@ -74,8 +75,11 @@ function ClientesContent() {
 
 export default function Clientes() {
   return (
-    <ProtectedPage>
-      <ClientesContent />
-    </ProtectedPage>
+    <>
+      <SEO title="Clientes — Petalle" path="/clientes" noindex />
+      <ProtectedPage>
+        <ClientesContent />
+      </ProtectedPage>
+    </>
   );
 }

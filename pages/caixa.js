@@ -8,6 +8,7 @@ import SummaryCards from '@/components/caixa/SummaryCards';
 import EntryForm from '@/components/caixa/EntryForm';
 import MonthlyChart from '@/components/caixa/MonthlyChart';
 import EntryList from '@/components/caixa/EntryList';
+import SEO from '@/components/seo/SEO';
 import localDb from '@/lib/offline/localDb';
 import { createRecord, deleteRecord } from '@/lib/offline/mutations';
 import { getSessionUser } from '@/lib/session';
@@ -112,8 +113,11 @@ function CaixaContent() {
 
 export default function Caixa() {
   return (
-    <ProtectedPage>
-      <CaixaContent />
-    </ProtectedPage>
+    <>
+      <SEO title="Caixa — Petalle" path="/caixa" noindex />
+      <ProtectedPage>
+        <CaixaContent />
+      </ProtectedPage>
+    </>
   );
 }

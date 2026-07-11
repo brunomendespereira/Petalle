@@ -7,6 +7,7 @@ import NewSaleForm from '@/components/vendaPrazo/NewSaleForm';
 import localDb from '@/lib/offline/localDb';
 import { createRecord, payCreditSale } from '@/lib/offline/mutations';
 import { getSessionUser } from '@/lib/session';
+import SEO from '@/components/seo/SEO';
 
 function VendaPrazoContent() {
   const user = getSessionUser();
@@ -53,8 +54,11 @@ function VendaPrazoContent() {
 
 export default function VendaAPrazo() {
   return (
-    <ProtectedPage>
-      <VendaPrazoContent />
-    </ProtectedPage>
+    <>
+      <SEO title="Venda a prazo — Petalle" path="/venda-a-prazo" noindex />
+      <ProtectedPage>
+        <VendaPrazoContent />
+      </ProtectedPage>
+    </>
   );
 }

@@ -6,6 +6,7 @@ import localDb from '@/lib/offline/localDb';
 import { createRecord, updateRecord, deleteRecord } from '@/lib/offline/mutations';
 import { getSessionUser } from '@/lib/session';
 import ErrorBanner from '@/components/ui/ErrorBanner';
+import SEO from '@/components/seo/SEO';
 
 const IN_USE_ERROR = 'Categoria em uso por lançamentos existentes — remova-os antes de excluir.';
 
@@ -66,8 +67,11 @@ function CategoriasContent() {
 
 export default function Categorias() {
   return (
-    <ProtectedPage>
-      <CategoriasContent />
-    </ProtectedPage>
+    <>
+      <SEO title="Categorias — Petalle" path="/categorias" noindex />
+      <ProtectedPage>
+        <CategoriasContent />
+      </ProtectedPage>
+    </>
   );
 }

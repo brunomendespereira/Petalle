@@ -4,6 +4,7 @@ import Link from 'next/link';
 import AuthLayout from '@/components/layout/AuthLayout';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
+import SEO from '@/components/seo/SEO';
 import styles from '@/components/layout/AuthLayout.module.css';
 
 export default function RedefinirSenha() {
@@ -40,6 +41,7 @@ export default function RedefinirSenha() {
 
   return (
     <AuthLayout>
+      <SEO title="Petalle — Definir nova senha" path="/redefinir-senha" noindex />
       <h1>Definir nova senha</h1>
       {error && <p className={styles.error}>{error}</p>}
       {done ? (

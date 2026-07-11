@@ -1,0 +1,13 @@
+# Petalle
+
+> Petalle é um app de controle de caixa para pequenos negócios de estética (MEI): entradas, saídas, clientes e vendas a prazo em um só lugar, simples e gratuito, com funcionamento offline. Uso majoritariamente pelo celular.
+
+Este arquivo descreve o site para consumo por LLMs e ferramentas de busca com IA.
+
+## Páginas
+
+- [Petalle — controle de caixa para estética](https://petalle.com.br/): página inicial do produto, com visão geral das funcionalidades (categorias, clientes, vendas a prazo) e cadastro gratuito.
+
+## Observação
+
+As demais páginas do site (login, cadastro e o próprio aplicativo) ficam atrás de autenticação e não têm conteúdo público relevante para indexação.

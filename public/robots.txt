@@ -1,0 +1,10 @@
+# Petalle — robots.txt
+# Só a landing (/) é pública e vale a pena indexar; o resto do site fica
+# atrás de login e não tem valor de busca (ver meta robots noindex nas
+# próprias páginas).
+
+User-agent: *
+Allow: /$
+Disallow: /
+
+Sitemap: https://petalle.com.br/sitemap.xml

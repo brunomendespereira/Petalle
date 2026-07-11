@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import ErrorBanner from '@/components/ui/ErrorBanner';
 import SuccessBanner from '@/components/ui/SuccessBanner';
 import { getSessionUser, saveSession } from '@/lib/session';
+import SEO from '@/components/seo/SEO';
 
 function PerfilContent() {
   const sessionUser = getSessionUser();
@@ -84,8 +85,11 @@ function PerfilContent() {
 
 export default function Perfil() {
   return (
-    <ProtectedPage>
-      <PerfilContent />
-    </ProtectedPage>
+    <>
+      <SEO title="Perfil — Petalle" path="/perfil" noindex />
+      <ProtectedPage>
+        <PerfilContent />
+      </ProtectedPage>
+    </>
   );
 }

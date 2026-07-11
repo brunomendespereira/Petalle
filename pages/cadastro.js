@@ -4,6 +4,7 @@ import Link from 'next/link';
 import AuthLayout from '@/components/layout/AuthLayout';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
+import SEO from '@/components/seo/SEO';
 import { saveSession } from '@/lib/session';
 import styles from '@/components/layout/AuthLayout.module.css';
 
@@ -45,6 +46,7 @@ export default function Cadastro() {
 
   return (
     <AuthLayout>
+      <SEO title="Petalle — Criar conta" path="/cadastro" noindex />
       <h1>Criar conta</h1>
       {error && <p className={styles.error}>{error}</p>}
       <form onSubmit={handleSubmit}>

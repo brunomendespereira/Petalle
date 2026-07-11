@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import Head from 'next/head';
 import { useRouter } from 'next/router';
+import SEO from '@/components/seo/SEO';
 import LandingHeader from '@/components/landing/LandingHeader';
 import Hero from '@/components/landing/Hero';
 import FeatureCards from '@/components/landing/FeatureCards';
@@ -18,9 +18,11 @@ export default function Home() {
 
   return (
     <div className={styles.page}>
-      <Head>
-        <title>Petalle — controle de caixa para estética</title>
-      </Head>
+      <SEO
+        title="Petalle — controle de caixa para estética"
+        description="Controle entradas, saídas, clientes e vendas a prazo do seu espaço de estética. Simples, grátis e funciona offline."
+        path="/"
+      />
       <LandingHeader />
       <Hero />
       <FeatureCards />

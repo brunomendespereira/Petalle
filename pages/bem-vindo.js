@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import InstallTutorial from '@/components/install/InstallTutorial';
 import { usePlatform } from '@/hooks/usePlatform';
 import { hasSession, hasSeenInstallTutorial, markInstallTutorialSeen } from '@/lib/session';
+import SEO from '@/components/seo/SEO';
 
 export default function BemVindo() {
   const router = useRouter();
@@ -26,17 +27,20 @@ export default function BemVindo() {
     router.push('/caixa');
   }
 
-  if (!ready) return null;
-
   return (
-    <InstallTutorial
-      os={os}
-      canPromptInstall={canPromptInstall}
-      promptInstall={async () => {
-        await promptInstall();
-        handleContinue();
-      }}
-      onSkip={handleContinue}
-    />
+    <>
+      <SEO title="Instale o Petalle" path="/bem-vindo" noindex />
+      {ready && (
+        <InstallTutorial
+          os={os}
+          canPromptInstall={canPromptInstall}
+          promptInstall={async () => {
+            await promptInstall();
+            handleContinue();
+          }}
+          onSkip={handleContinue}
+        />
+      )}
+    </>
   );
 }

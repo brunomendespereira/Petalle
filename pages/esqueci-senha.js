@@ -3,6 +3,7 @@ import Link from 'next/link';
 import AuthLayout from '@/components/layout/AuthLayout';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
+import SEO from '@/components/seo/SEO';
 import styles from '@/components/layout/AuthLayout.module.css';
 
 export default function EsqueciSenha() {
@@ -27,6 +28,7 @@ export default function EsqueciSenha() {
 
   return (
     <AuthLayout>
+      <SEO title="Petalle — Esqueci minha senha" path="/esqueci-senha" noindex />
       <h1>Esqueci minha senha</h1>
       {sent ? (
         <p className={styles.success}>
