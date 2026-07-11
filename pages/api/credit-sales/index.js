@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { clientId, description, value, dueDate, clientGeneratedId } = req.body ?? {};
+    const { clientId, categoryId, description, value, dueDate, clientGeneratedId } = req.body ?? {};
 
     if (!clientId || !description || typeof value !== 'number' || !dueDate) {
       res.status(400).json({ error: 'Cliente, descrição, valor e vencimento são obrigatórios' });
@@ -31,12 +31,22 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (categoryId) {
+      const category = await db.category.findUnique({ where: { id: categoryId } });
+      // Venda a prazo é sempre receita, então só aceita categoria de entrada.
+      if (!category || category.userId !== userId || category.type !== 'entrada') {
+        res.status(400).json({ error: 'Categoria inválida' });
+        return;
+      }
+    }
+
     const { item, created } = await createIdempotent(db.creditSale, {
       userId,
       clientGeneratedId,
       data: {
         userId,
         clientId,
+        categoryId: categoryId || null,
         description,
         value,
         dueDate: parseLocalDate(dueDate),

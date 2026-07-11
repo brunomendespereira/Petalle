@@ -7,16 +7,19 @@ import { mockReq, mockRes } from '../../../helpers/mockReqRes';
 
 let user;
 let client;
+let category;
 
 beforeEach(async () => {
   user = await db.user.create({
     data: { businessName: 'Studio', email: `u-${Math.random()}@example.com`, passwordHash: 'x' },
   });
   client = await db.client.create({ data: { userId: user.id, name: 'Camila Souza' } });
+  category = await db.category.create({ data: { userId: user.id, name: 'Manicure', type: 'entrada' } });
 });
 
 afterEach(async () => {
   await db.creditSale.deleteMany();
+  await db.category.deleteMany();
   await db.client.deleteMany();
   await db.user.deleteMany();
 });
@@ -51,6 +54,75 @@ describe('POST /api/credit-sales', () => {
 
     expect(res.statusCode).toBe(201);
     expect(res.body.item).toMatchObject({ status: 'pendente', value: 65 });
+  });
+
+  it('cria uma venda a prazo vinculada a uma categoria de entrada do próprio usuário', async () => {
+    const res = mockRes();
+    await handler(
+      authedReq({
+        method: 'POST',
+        body: {
+          clientId: client.id,
+          categoryId: category.id,
+          description: 'Design de sobrancelha',
+          value: 65,
+          dueDate: '2026-07-20',
+        },
+      }),
+      res
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.item.categoryId).toBe(category.id);
+  });
+
+  it('rejeita categoria de outro usuário', async () => {
+    const otherUser = await db.user.create({
+      data: { businessName: 'Outro', email: `u-${Math.random()}@example.com`, passwordHash: 'x' },
+    });
+    const otherCategory = await db.category.create({
+      data: { userId: otherUser.id, name: 'Aluguel', type: 'entrada' },
+    });
+
+    const res = mockRes();
+    await handler(
+      authedReq({
+        method: 'POST',
+        body: {
+          clientId: client.id,
+          categoryId: otherCategory.id,
+          description: 'X',
+          value: 10,
+          dueDate: '2026-07-20',
+        },
+      }),
+      res
+    );
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('rejeita categoria do tipo saída (venda a prazo é sempre receita)', async () => {
+    const saidaCategory = await db.category.create({
+      data: { userId: user.id, name: 'Aluguel', type: 'saida' },
+    });
+
+    const res = mockRes();
+    await handler(
+      authedReq({
+        method: 'POST',
+        body: {
+          clientId: client.id,
+          categoryId: saidaCategory.id,
+          description: 'X',
+          value: 10,
+          dueDate: '2026-07-20',
+        },
+      }),
+      res
+    );
+
+    expect(res.statusCode).toBe(400);
   });
 
   it('rejeita cliente de outro usuário', async () => {
