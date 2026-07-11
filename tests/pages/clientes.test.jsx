@@ -42,6 +42,23 @@ describe('Clientes', () => {
     expect(screen.getByText('Em dia')).toBeInTheDocument();
   });
 
+  it('mascara o telefone digitado no cadastro (DDD + número)', async () => {
+    render(<Clientes />);
+
+    await screen.findByText('Novo cliente');
+
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Camila Souza' } });
+    fireEvent.change(screen.getByLabelText('Telefone (opcional)'), {
+      target: { value: '11999990000' },
+    });
+    expect(screen.getByLabelText('Telefone (opcional)')).toHaveValue('(11) 99999-0000');
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Novo cliente' }));
+
+    await screen.findByText('Camila Souza');
+    expect(screen.getByText('(11) 99999-0000')).toBeInTheDocument();
+  });
+
   it('mostra o saldo devedor calculado a partir das vendas a prazo pendentes', async () => {
     await localDb.clients.put({
       id: 'client-1',

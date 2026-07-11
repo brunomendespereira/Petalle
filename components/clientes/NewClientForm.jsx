@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Input from '@/components/ui/Input';
+import PhoneInput from '@/components/ui/PhoneInput';
 import Button from '@/components/ui/Button';
 
 export default function NewClientForm({ onAdd }) {
@@ -25,7 +26,7 @@ export default function NewClientForm({ onAdd }) {
         onChange={(event) => setName(event.target.value)}
         required
       />
-      <Input
+      <PhoneInput
         label="Telefone (opcional)"
         name="phone"
         value={phone}
