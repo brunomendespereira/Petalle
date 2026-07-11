@@ -18,11 +18,14 @@ export default function TopBar({ businessName }) {
   const router = useRouter();
 
   async function handleLogout() {
+    // Navega primeiro e só então limpa a sessão/Dexie: limpar antes faria
+    // a tela atual (ainda montada) reagir ao useLiveQuery com dados vazios
+    // e a sessão já nula — ver ProtectedPage.jsx.
+    router.push('/login');
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } finally {
       await clearSession();
-      router.push('/login');
     }
   }
 

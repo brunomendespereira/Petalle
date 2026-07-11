@@ -7,15 +7,13 @@ import ClientList from '@/components/clientes/ClientList';
 import NewClientForm from '@/components/clientes/NewClientForm';
 import localDb from '@/lib/offline/localDb';
 import { createRecord, updateRecord, deleteRecord } from '@/lib/offline/mutations';
-import { getSessionUser } from '@/lib/session';
 import { computeClientBalance } from '@/lib/creditSaleCalculations';
 import SEO from '@/components/seo/SEO';
 
 const IN_USE_ERROR =
   'Não é possível excluir um cliente com lançamentos ou vendas a prazo vinculados.';
 
-function ClientesContent() {
-  const user = getSessionUser();
+function ClientesContent({ user }) {
   const [error, setError] = useState(null);
 
   const clients = useLiveQuery(
@@ -77,9 +75,7 @@ export default function Clientes() {
   return (
     <>
       <SEO title="Clientes — Petalle" path="/clientes" noindex />
-      <ProtectedPage>
-        <ClientesContent />
-      </ProtectedPage>
+      <ProtectedPage>{(user) => <ClientesContent user={user} />}</ProtectedPage>
     </>
   );
 }

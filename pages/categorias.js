@@ -4,14 +4,12 @@ import ProtectedPage from '@/components/layout/ProtectedPage';
 import CategoryList from '@/components/categorias/CategoryList';
 import localDb from '@/lib/offline/localDb';
 import { createRecord, updateRecord, deleteRecord } from '@/lib/offline/mutations';
-import { getSessionUser } from '@/lib/session';
 import ErrorBanner from '@/components/ui/ErrorBanner';
 import SEO from '@/components/seo/SEO';
 
 const IN_USE_ERROR = 'Categoria em uso por lançamentos existentes — remova-os antes de excluir.';
 
-function CategoriasContent() {
-  const user = getSessionUser();
+function CategoriasContent({ user }) {
   const [error, setError] = useState(null);
 
   const categories = useLiveQuery(
@@ -69,9 +67,7 @@ export default function Categorias() {
   return (
     <>
       <SEO title="Categorias — Petalle" path="/categorias" noindex />
-      <ProtectedPage>
-        <CategoriasContent />
-      </ProtectedPage>
+      <ProtectedPage>{(user) => <CategoriasContent user={user} />}</ProtectedPage>
     </>
   );
 }

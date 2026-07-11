@@ -6,12 +6,9 @@ import SaleList from '@/components/vendaPrazo/SaleList';
 import NewSaleForm from '@/components/vendaPrazo/NewSaleForm';
 import localDb from '@/lib/offline/localDb';
 import { createRecord, payCreditSale } from '@/lib/offline/mutations';
-import { getSessionUser } from '@/lib/session';
 import SEO from '@/components/seo/SEO';
 
-function VendaPrazoContent() {
-  const user = getSessionUser();
-
+function VendaPrazoContent({ user }) {
   const sales = useLiveQuery(
     () => localDb.creditSales.where('userId').equals(user.id).toArray(),
     [user.id],
@@ -56,9 +53,7 @@ export default function VendaAPrazo() {
   return (
     <>
       <SEO title="Venda a prazo — Petalle" path="/venda-a-prazo" noindex />
-      <ProtectedPage>
-        <VendaPrazoContent />
-      </ProtectedPage>
+      <ProtectedPage>{(user) => <VendaPrazoContent user={user} />}</ProtectedPage>
     </>
   );
 }

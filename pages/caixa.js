@@ -11,7 +11,6 @@ import EntryList from '@/components/caixa/EntryList';
 import SEO from '@/components/seo/SEO';
 import localDb from '@/lib/offline/localDb';
 import { createRecord, deleteRecord } from '@/lib/offline/mutations';
-import { getSessionUser } from '@/lib/session';
 import {
   filterEntriesByMonth,
   sumByType,
@@ -20,8 +19,7 @@ import {
 } from '@/lib/caixaCalculations';
 import { isSameLocalDay } from '@/lib/dates';
 
-function CaixaContent() {
-  const user = getSessionUser();
+function CaixaContent({ user }) {
   const [month, setMonth] = useState(() => new Date());
   const [hidden, setHidden] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -115,9 +113,7 @@ export default function Caixa() {
   return (
     <>
       <SEO title="Caixa — Petalle" path="/caixa" noindex />
-      <ProtectedPage>
-        <CaixaContent />
-      </ProtectedPage>
+      <ProtectedPage>{(user) => <CaixaContent user={user} />}</ProtectedPage>
     </>
   );
 }

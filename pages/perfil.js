@@ -5,13 +5,12 @@ import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import ErrorBanner from '@/components/ui/ErrorBanner';
 import SuccessBanner from '@/components/ui/SuccessBanner';
-import { getSessionUser, saveSession } from '@/lib/session';
+import { saveSession } from '@/lib/session';
 import SEO from '@/components/seo/SEO';
 
-function PerfilContent() {
-  const sessionUser = getSessionUser();
-  const [businessName, setBusinessName] = useState(sessionUser.businessName);
-  const [email, setEmail] = useState(sessionUser.email);
+function PerfilContent({ user }) {
+  const [businessName, setBusinessName] = useState(user.businessName);
+  const [email, setEmail] = useState(user.email);
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
@@ -87,9 +86,7 @@ export default function Perfil() {
   return (
     <>
       <SEO title="Perfil — Petalle" path="/perfil" noindex />
-      <ProtectedPage>
-        <PerfilContent />
-      </ProtectedPage>
+      <ProtectedPage>{(user) => <PerfilContent user={user} />}</ProtectedPage>
     </>
   );
 }
