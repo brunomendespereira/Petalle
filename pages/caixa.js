@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import Card from '@/components/ui/Card';
+import ErrorBanner from '@/components/ui/ErrorBanner';
 import MonthNav from '@/components/caixa/MonthNav';
 import TodayCard from '@/components/caixa/TodayCard';
 import SummaryCards from '@/components/caixa/SummaryCards';
@@ -19,10 +20,14 @@ import {
 } from '@/lib/caixaCalculations';
 import { isSameLocalDay } from '@/lib/dates';
 
+const GENERATED_BY_SALE_ERROR =
+  'Não é possível excluir um lançamento gerado pelo pagamento de uma venda a prazo.';
+
 function CaixaContent({ user }) {
   const [month, setMonth] = useState(() => new Date());
   const [hidden, setHidden] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [error, setError] = useState(null);
 
   const entries = useLiveQuery(
     () => localDb.cashEntries.where('userId').equals(user.id).toArray(),
@@ -66,15 +71,23 @@ function CaixaContent({ user }) {
   }
 
   async function handleAddEntry(data) {
+    setError(null);
     await createRecord('cashEntries', { ...data, userId: user.id });
   }
 
   async function handleDeleteEntry(id) {
+    setError(null);
+    const generatedBySale = await localDb.creditSales.where('cashEntryId').equals(id).count();
+    if (generatedBySale > 0) {
+      setError(GENERATED_BY_SALE_ERROR);
+      return;
+    }
     await deleteRecord('cashEntries', id);
   }
 
   return (
     <>
+      <ErrorBanner>{error}</ErrorBanner>
       <MonthNav
         month={month}
         onPrev={() => changeMonth(-1)}

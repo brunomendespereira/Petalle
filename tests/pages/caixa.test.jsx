@@ -74,4 +74,39 @@ describe('Caixa', () => {
       expect(screen.queryByText('Sobrancelha')).not.toBeInTheDocument();
     });
   });
+
+  it('bloqueia a exclusão de um lançamento gerado pelo pagamento de uma venda a prazo', async () => {
+    await localDb.cashEntries.put({
+      id: 'entry-pago-1',
+      userId: user.id,
+      type: 'entrada',
+      date: new Date().toISOString().slice(0, 10),
+      value: 65,
+      paymentMethod: 'Pix',
+      description: 'Design de sobrancelha',
+      updatedAt: new Date().toISOString(),
+    });
+    await localDb.creditSales.put({
+      id: 'sale-1',
+      userId: user.id,
+      clientId: 'client-1',
+      description: 'Design de sobrancelha',
+      value: 65,
+      status: 'paga',
+      cashEntryId: 'entry-pago-1',
+      updatedAt: new Date().toISOString(),
+    });
+
+    render(<Caixa />);
+
+    await screen.findByText('Design de sobrancelha');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir lançamento' }));
+
+    await screen.findByText(
+      'Não é possível excluir um lançamento gerado pelo pagamento de uma venda a prazo.'
+    );
+    expect(screen.getByText('Design de sobrancelha')).toBeInTheDocument();
+    expect(await localDb.cashEntries.get('entry-pago-1')).toBeTruthy();
+  });
 });
