@@ -1,7 +1,7 @@
 import db from '@/lib/db';
 import { requireUserId } from '@/lib/apiAuth';
 import { parseLocalDate } from '@/lib/dates';
-import { findExistingByClientGeneratedId } from '@/lib/idempotentCreate';
+import { createIdempotent } from '@/lib/idempotentCreate';
 
 export default async function handler(req, res) {
   const userId = requireUserId(req, res);
@@ -31,23 +31,18 @@ export default async function handler(req, res) {
       return;
     }
 
-    const existing = await findExistingByClientGeneratedId(db.creditSale, userId, clientGeneratedId);
-    if (existing) {
-      res.status(200).json({ item: existing });
-      return;
-    }
-
-    const item = await db.creditSale.create({
+    const { item, created } = await createIdempotent(db.creditSale, {
+      userId,
+      clientGeneratedId,
       data: {
         userId,
         clientId,
         description,
         value,
         dueDate: parseLocalDate(dueDate),
-        clientGeneratedId: clientGeneratedId || null,
       },
     });
-    res.status(201).json({ item });
+    res.status(created ? 201 : 200).json({ item });
     return;
   }
 

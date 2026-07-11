@@ -2,7 +2,7 @@ import db from '@/lib/db';
 import { requireUserId } from '@/lib/apiAuth';
 import { PAYMENT_METHODS } from '@/lib/paymentMethods';
 import { parseLocalDate } from '@/lib/dates';
-import { findExistingByClientGeneratedId } from '@/lib/idempotentCreate';
+import { createIdempotent } from '@/lib/idempotentCreate';
 
 async function validateOwnership(userId, { categoryId, clientId }) {
   if (categoryId) {
@@ -49,13 +49,9 @@ export default async function handler(req, res) {
       return;
     }
 
-    const existing = await findExistingByClientGeneratedId(db.cashEntry, userId, clientGeneratedId);
-    if (existing) {
-      res.status(200).json({ item: existing });
-      return;
-    }
-
-    const item = await db.cashEntry.create({
+    const { item, created } = await createIdempotent(db.cashEntry, {
+      userId,
+      clientGeneratedId,
       data: {
         userId,
         type,
@@ -65,10 +61,9 @@ export default async function handler(req, res) {
         clientId: clientId || null,
         paymentMethod,
         description: description || null,
-        clientGeneratedId: clientGeneratedId || null,
       },
     });
-    res.status(201).json({ item });
+    res.status(created ? 201 : 200).json({ item });
     return;
   }
 
