@@ -47,6 +47,22 @@ describe('POST /api/auth/forgot-password', () => {
     expect(sendPasswordResetEmail).not.toHaveBeenCalled();
   });
 
+  it('responde 200 genérico mesmo quando o envio de e-mail falha (ex.: RESEND_API_KEY ausente)', async () => {
+    const user = await db.user.create({
+      data: { businessName: 'Studio', email: 'falha-envio@example.com', passwordHash: 'x' },
+    });
+    sendPasswordResetEmail.mockRejectedValueOnce(new Error('Missing API key'));
+
+    const res = mockRes();
+    await handler(mockReq({ body: { email: 'falha-envio@example.com' } }), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.message).toBe(GENERIC_MESSAGE);
+
+    const resets = await db.passwordReset.findMany({ where: { userId: user.id } });
+    expect(resets).toHaveLength(1);
+  });
+
   it('rejeita quando o e-mail não é enviado no corpo', async () => {
     const res = mockRes();
     await handler(mockReq({ body: {} }), res);

@@ -30,7 +30,15 @@ export default async function handler(req, res) {
   if (user) {
     const { token } = await createPasswordResetToken(user.id);
     const resetUrl = `${process.env.APP_URL}/redefinir-senha?token=${token}`;
-    await sendPasswordResetEmail({ to: email, resetUrl });
+    try {
+      await sendPasswordResetEmail({ to: email, resetUrl });
+    } catch (error) {
+      // O token já foi criado — não deixamos uma falha no envio (ex.:
+      // RESEND_API_KEY ausente/inválida, instabilidade do provedor)
+      // derrubar a resposta com 500. A resposta ao cliente é sempre
+      // genérica por design; o operador vê o erro real aqui no log.
+      console.error('[forgot-password] falha ao enviar e-mail de recuperação:', error);
+    }
   }
 
   res.status(200).json({ message: GENERIC_MESSAGE });
