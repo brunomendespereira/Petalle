@@ -74,6 +74,7 @@ describe('payCreditSale', () => {
     await localDb.creditSales.put({
       id: 'sale-1',
       clientId: 'client-1',
+      categoryId: 'cat-1',
       description: 'Design de sobrancelha',
       value: 65,
       status: 'pendente',
@@ -96,6 +97,7 @@ describe('payCreditSale', () => {
       type: 'entrada',
       value: 65,
       clientId: 'client-1',
+      categoryId: 'cat-1',
       paymentMethod: 'Pix',
     });
 

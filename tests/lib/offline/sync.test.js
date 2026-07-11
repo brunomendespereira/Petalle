@@ -100,6 +100,56 @@ describe('flushQueue', () => {
     expect(localSale.clientId).toBe('real-client-2');
   });
 
+  it('remapeia também o categoryId de uma venda a prazo criada offline com uma categoria também criada offline', async () => {
+    const tempCategoryId = 'temp-cat-1';
+    const tempSaleId = 'temp-sale-2';
+
+    await localDb.categories.put({ id: tempCategoryId, name: 'Manicure', type: 'entrada' });
+    await localDb.creditSales.put({
+      id: tempSaleId,
+      clientId: 'client-1',
+      categoryId: tempCategoryId,
+      description: 'Manicure',
+      value: 45,
+    });
+
+    await localDb.mutationQueue.add({
+      entity: 'categories',
+      op: 'create',
+      recordId: tempCategoryId,
+      payload: { id: tempCategoryId, name: 'Manicure', type: 'entrada' },
+      createdAt: 1,
+      status: 'pending',
+    });
+    await localDb.mutationQueue.add({
+      entity: 'creditSales',
+      op: 'create',
+      recordId: tempSaleId,
+      payload: {
+        id: tempSaleId,
+        clientId: 'client-1',
+        categoryId: tempCategoryId,
+        description: 'Manicure',
+        value: 45,
+      },
+      createdAt: 2,
+      status: 'pending',
+    });
+
+    fetch
+      .mockResolvedValueOnce(jsonResponse({ item: { id: 'real-cat-1', name: 'Manicure', type: 'entrada' } }))
+      .mockResolvedValueOnce(jsonResponse({ item: { id: 'real-sale-2', categoryId: 'real-cat-1' } }));
+
+    await flushQueue();
+
+    const [, secondCallArgs] = fetch.mock.calls[1];
+    const sentBody = JSON.parse(secondCallArgs.body);
+    expect(sentBody.categoryId).toBe('real-cat-1');
+
+    const localSale = await localDb.creditSales.get('real-sale-2');
+    expect(localSale.categoryId).toBe('real-cat-1');
+  });
+
   it('mantém a mutação na fila em caso de 401 (sessão expirada), em vez de descartar', async () => {
     await localDb.mutationQueue.add({
       entity: 'clients',
