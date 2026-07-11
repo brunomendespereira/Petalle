@@ -7,6 +7,7 @@ import { mockReq, mockRes } from '../../../../helpers/mockReqRes';
 
 let user;
 let client;
+let category;
 let sale;
 
 beforeEach(async () => {
@@ -14,10 +15,12 @@ beforeEach(async () => {
     data: { businessName: 'Studio', email: `u-${Math.random()}@example.com`, passwordHash: 'x' },
   });
   client = await db.client.create({ data: { userId: user.id, name: 'Camila Souza' } });
+  category = await db.category.create({ data: { userId: user.id, name: 'Manicure', type: 'entrada' } });
   sale = await db.creditSale.create({
     data: {
       userId: user.id,
       clientId: client.id,
+      categoryId: category.id,
       description: 'Pacote unhas em gel',
       value: 180,
       dueDate: new Date(),
@@ -28,6 +31,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await db.creditSale.deleteMany();
   await db.cashEntry.deleteMany();
+  await db.category.deleteMany();
   await db.client.deleteMany();
   await db.user.deleteMany();
 });
@@ -58,6 +62,7 @@ describe('POST /api/credit-sales/[id]/pay', () => {
       value: 180,
       paymentMethod: 'Pix',
       clientId: client.id,
+      categoryId: category.id,
     });
     expect(res.body.creditSale.cashEntryId).toBe(res.body.cashEntry.id);
 
