@@ -41,6 +41,8 @@ export default function Cadastro() {
       saveSession(data.user);
       triggerSync();
       router.push('/bem-vindo');
+    } catch {
+      setError('Sem conexão. Verifique sua internet e tente novamente.');
     } finally {
       setLoading(false);
     }

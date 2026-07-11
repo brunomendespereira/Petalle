@@ -56,4 +56,21 @@ describe('Cadastro', () => {
     expect(await screen.findByText('Já existe uma conta com esse e-mail')).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
+
+  it('mostra mensagem de falha de rede sem travar o formulário', async () => {
+    fetch.mockRejectedValueOnce(new Error('network error'));
+
+    render(<Cadastro />);
+
+    fireEvent.change(screen.getByLabelText('Nome do negócio'), { target: { value: 'X' } });
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'j@a.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'senha1234' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar minha conta grátis' }));
+
+    expect(
+      await screen.findByText('Sem conexão. Verifique sua internet e tente novamente.')
+    ).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Criar minha conta grátis' })).not.toBeDisabled();
+  });
 });
