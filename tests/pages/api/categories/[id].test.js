@@ -22,7 +22,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  await db.creditSale.deleteMany();
   await db.cashEntry.deleteMany();
+  await db.client.deleteMany();
   await db.category.deleteMany();
   await db.user.deleteMany();
 });
@@ -78,6 +80,26 @@ describe('DELETE /api/categories/[id]', () => {
         value: 50,
         categoryId: category.id,
         paymentMethod: 'Pix',
+      },
+    });
+
+    const res = mockRes();
+    await handler(authedReq({ method: 'DELETE' }), res);
+
+    expect(res.statusCode).toBe(409);
+    expect(await db.category.findUnique({ where: { id: category.id } })).not.toBeNull();
+  });
+
+  it('bloqueia exclusão quando a categoria está em uso por uma venda a prazo', async () => {
+    const client = await db.client.create({ data: { userId: user.id, name: 'Camila Souza' } });
+    await db.creditSale.create({
+      data: {
+        userId: user.id,
+        clientId: client.id,
+        categoryId: category.id,
+        description: 'Manicure',
+        value: 45,
+        dueDate: new Date(),
       },
     });
 

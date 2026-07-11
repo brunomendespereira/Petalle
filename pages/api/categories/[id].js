@@ -28,8 +28,11 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'DELETE') {
-    const inUse = await db.cashEntry.count({ where: { categoryId: id } });
-    if (inUse > 0) {
+    const [cashEntryCount, creditSaleCount] = await Promise.all([
+      db.cashEntry.count({ where: { categoryId: id } }),
+      db.creditSale.count({ where: { categoryId: id } }),
+    ]);
+    if (cashEntryCount > 0 || creditSaleCount > 0) {
       res.status(409).json({ error: 'Categoria em uso por lançamentos existentes' });
       return;
     }

@@ -33,8 +33,11 @@ function CategoriasContent({ user }) {
 
   async function handleDelete(id) {
     setError(null);
-    const inUse = await localDb.cashEntries.where('categoryId').equals(id).count();
-    if (inUse > 0) {
+    const [entriesCount, salesCount] = await Promise.all([
+      localDb.cashEntries.where('categoryId').equals(id).count(),
+      localDb.creditSales.where('categoryId').equals(id).count(),
+    ]);
+    if (entriesCount > 0 || salesCount > 0) {
       setError(IN_USE_ERROR);
       return;
     }
