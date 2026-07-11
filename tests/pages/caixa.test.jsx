@@ -52,6 +52,30 @@ describe('Caixa', () => {
     });
   });
 
+  it('cadastra um cliente novo direto no formulário de lançamento e já o seleciona', async () => {
+    render(<Caixa />);
+
+    await screen.findByText('Novo lançamento');
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Novo cliente' }));
+
+    fireEvent.change(screen.getByLabelText('Nome do cliente'), {
+      target: { value: 'Camila Souza' },
+    });
+    fireEvent.change(screen.getByLabelText('Telefone (opcional)'), {
+      target: { value: '11999990000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar cliente' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: 'Camila Souza' }).selected).toBe(true);
+    });
+
+    const clients = await localDb.clients.toArray();
+    expect(clients).toHaveLength(1);
+    expect(clients[0]).toMatchObject({ name: 'Camila Souza', phone: '(11) 99999-0000' });
+  });
+
   it('exclui um lançamento existente da lista', async () => {
     await localDb.cashEntries.put({
       id: 'entry-1',

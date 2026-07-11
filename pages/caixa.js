@@ -75,6 +75,10 @@ function CaixaContent({ user }) {
     await createRecord('cashEntries', { ...data, userId: user.id });
   }
 
+  async function handleAddClient(data) {
+    return createRecord('clients', { ...data, userId: user.id });
+  }
+
   async function handleDeleteEntry(id) {
     setError(null);
     const generatedBySale = await localDb.creditSales.where('cashEntryId').equals(id).count();
@@ -103,7 +107,12 @@ function CaixaContent({ user }) {
         hidden={hidden}
       />
       <Card title="Novo lançamento">
-        <EntryForm categories={categories} clients={clients} onSubmit={handleAddEntry} />
+        <EntryForm
+          categories={categories}
+          clients={clients}
+          onSubmit={handleAddEntry}
+          onAddClient={handleAddClient}
+        />
       </Card>
       <Card title="Entradas x Saídas (6 meses)">
         <MonthlyChart data={chartData} />

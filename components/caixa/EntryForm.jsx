@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import PhoneInput from '@/components/ui/PhoneInput';
 import Select from '@/components/ui/Select';
 import { PAYMENT_METHODS } from '@/lib/paymentMethods';
 import styles from './EntryForm.module.css';
@@ -11,7 +12,7 @@ function todayIso() {
   return new Date(now.getTime() - offset * 60_000).toISOString().slice(0, 10);
 }
 
-export default function EntryForm({ categories, clients, onSubmit }) {
+export default function EntryForm({ categories, clients, onSubmit, onAddClient }) {
   const [type, setType] = useState('entrada');
   const [date, setDate] = useState(todayIso);
   const [value, setValue] = useState('');
@@ -19,6 +20,9 @@ export default function EntryForm({ categories, clients, onSubmit }) {
   const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS[0]);
   const [clientId, setClientId] = useState('');
   const [description, setDescription] = useState('');
+  const [addingClient, setAddingClient] = useState(false);
+  const [newClientName, setNewClientName] = useState('');
+  const [newClientPhone, setNewClientPhone] = useState('');
 
   const filteredCategories = categories.filter((category) => category.type === type);
 
@@ -44,6 +48,17 @@ export default function EntryForm({ categories, clients, onSubmit }) {
       description: description || null,
     });
     reset();
+  }
+
+  async function handleAddClient() {
+    const trimmedName = newClientName.trim();
+    if (!trimmedName) return;
+
+    const client = await onAddClient({ name: trimmedName, phone: newClientPhone.trim() || null });
+    setClientId(client.id);
+    setNewClientName('');
+    setNewClientPhone('');
+    setAddingClient(false);
   }
 
   return (
@@ -126,6 +141,35 @@ export default function EntryForm({ categories, clients, onSubmit }) {
           </option>
         ))}
       </Select>
+
+      {addingClient ? (
+        <div className={styles.newClient}>
+          <Input
+            label="Nome do cliente"
+            name="newClientName"
+            value={newClientName}
+            onChange={(event) => setNewClientName(event.target.value)}
+          />
+          <PhoneInput
+            label="Telefone (opcional)"
+            name="newClientPhone"
+            value={newClientPhone}
+            onChange={(event) => setNewClientPhone(event.target.value)}
+          />
+          <div className={styles.newClientActions}>
+            <Button type="button" onClick={handleAddClient}>
+              Adicionar cliente
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setAddingClient(false)}>
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className={styles.newClientLink} onClick={() => setAddingClient(true)}>
+          + Novo cliente
+        </button>
+      )}
 
       <Input
         label="Descrição (opcional)"
