@@ -28,7 +28,7 @@ describe('Login', () => {
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'senha123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/caixa'));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/bem-vindo'));
     expect(saveSession).toHaveBeenCalledWith({ id: 'u1', businessName: 'Studio' });
   });
 

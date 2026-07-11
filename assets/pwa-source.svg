@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#8C3A50"/>
+  <text
+    x="50%"
+    y="52%"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-style="italic"
+    font-size="92"
+    fill="#FBF6F2"
+    text-anchor="middle"
+    dominant-baseline="central"
+  >Petalle</text>
+</svg>

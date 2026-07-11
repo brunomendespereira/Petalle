@@ -1,0 +1,38 @@
+{
+  "name": "Petalle — controle de caixa",
+  "short_name": "Petalle",
+  "description": "Controle de caixa simples para negócios de estética: entradas, saídas, clientes e vendas a prazo, com funcionamento offline.",
+  "start_url": "/caixa",
+  "id": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FBF6F2",
+  "theme_color": "#8C3A50",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icons/manifest-icon-192.maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/manifest-icon-192.maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/manifest-icon-512.maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/manifest-icon-512.maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

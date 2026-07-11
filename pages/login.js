@@ -37,7 +37,7 @@ export default function Login() {
       }
 
       saveSession(data.user);
-      router.push('/caixa');
+      router.push('/bem-vindo');
     } finally {
       setLoading(false);
     }
