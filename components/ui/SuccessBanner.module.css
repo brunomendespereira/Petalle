@@ -1,0 +1,8 @@
+.banner {
+  background: var(--entrada-bg);
+  color: var(--green);
+  font-size: 12.5px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
