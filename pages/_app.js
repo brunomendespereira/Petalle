@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import Head from 'next/head';
 import '@/styles/globals.css';
 import { startSyncEngine } from '@/lib/offline/sync';
 
@@ -8,5 +9,17 @@ export default function App({ Component, pageProps }) {
     return () => stop?.();
   }, []);
 
-  return <Component {...pageProps} />;
+  return (
+    <>
+      <Head>
+        {/* maximum-scale=1 + user-scalable=no desabilitam o pinch-zoom no PWA
+            instalado (iOS só respeita em modo standalone, que é o caso). */}
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+        />
+      </Head>
+      <Component {...pageProps} />
+    </>
+  );
 }
