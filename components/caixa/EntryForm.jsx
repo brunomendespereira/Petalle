@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import PhoneInput from '@/components/ui/PhoneInput';
@@ -37,6 +37,20 @@ export default function EntryForm({
 
   const isCreditSale = paymentMethod === CREDIT_SALE_OPTION;
   const filteredCategories = categories.filter((category) => category.type === type);
+
+  // Cliente criado inline é selecionado pelo id temporário; quando o sync
+  // troca esse id pelo id real do servidor (online, quase imediato), a
+  // seleção precisa acompanhar — senão o select volta para "Nenhum".
+  useEffect(() => {
+    function handleRemap(event) {
+      const { entity, tempId, realId } = event.detail;
+      if (entity === 'clients' && tempId === clientId) {
+        setClientId(realId);
+      }
+    }
+    window.addEventListener('petalle:id-remapped', handleRemap);
+    return () => window.removeEventListener('petalle:id-remapped', handleRemap);
+  }, [clientId]);
 
   function reset() {
     setValue('');

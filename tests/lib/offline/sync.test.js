@@ -57,6 +57,32 @@ describe('flushQueue', () => {
     expect(await pendingMutationsCount()).toBe(0);
   });
 
+  it('anuncia o remapeamento via evento petalle:id-remapped no window', async () => {
+    const tempId = 'temp-client-9';
+    await localDb.clients.put({ id: tempId, name: 'Ana' });
+    await localDb.mutationQueue.add({
+      entity: 'clients',
+      op: 'create',
+      recordId: tempId,
+      payload: { id: tempId, name: 'Ana' },
+      createdAt: 1,
+      status: 'pending',
+    });
+
+    fetch.mockResolvedValueOnce(jsonResponse({ item: { id: 'real-client-9', name: 'Ana' } }));
+
+    const events = [];
+    const listener = (event) => events.push(event.detail);
+    window.addEventListener('petalle:id-remapped', listener);
+    try {
+      await flushQueue();
+    } finally {
+      window.removeEventListener('petalle:id-remapped', listener);
+    }
+
+    expect(events).toContainEqual({ entity: 'clients', tempId, realId: 'real-client-9' });
+  });
+
   it('propaga o id remapeado para uma mutação dependente ainda na fila', async () => {
     const tempClientId = 'temp-client-2';
     const tempSaleId = 'temp-sale-1';

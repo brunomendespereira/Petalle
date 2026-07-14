@@ -100,6 +100,46 @@ describe('Caixa', () => {
     });
   });
 
+  it('mantém o cliente inline selecionado depois do sync remapear o id (online)', async () => {
+    // Online, o create do cliente é enviado na hora e o sync troca o id
+    // temporário pelo id real do servidor — a seleção do formulário precisa
+    // acompanhar (bug: caía para "Nenhum").
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url, options) => {
+        if (url === '/api/clients' && options?.method === 'POST') {
+          const body = JSON.parse(options.body);
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => ({ item: { id: 'real-client-1', name: body.name, phone: body.phone } }),
+          });
+        }
+        return Promise.reject(new Error(`sem rede para ${url}`));
+      })
+    );
+
+    render(<Caixa />);
+
+    await screen.findByText('Novo lançamento');
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Novo cliente' }));
+    fireEvent.change(screen.getByLabelText('Nome do cliente'), {
+      target: { value: 'Camila Souza' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar cliente' }));
+
+    await waitFor(async () => {
+      expect(await localDb.clients.get('real-client-1')).toBeTruthy();
+    });
+
+    await waitFor(() => {
+      const option = screen.getByRole('option', { name: 'Camila Souza' });
+      expect(option.value).toBe('real-client-1');
+      expect(option.selected).toBe(true);
+    });
+  });
+
   it('mostra a opção "Venda a prazo" no pagamento apenas para entradas', async () => {
     render(<Caixa />);
 
