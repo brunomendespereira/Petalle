@@ -24,16 +24,32 @@ describe('getMonthRange', () => {
 
 describe('filterEntriesByMonth', () => {
   it('mantém só os lançamentos dentro do mês de referência', () => {
+    // Formatos reais de entry.date: "YYYY-MM-DD" (registro otimista, antes do
+    // sync) ou ISO UTC completo (depois do pull do servidor) — nunca um
+    // datetime local ingênuo, que não corresponde a nenhum dado real do app.
     const entries = [
-      { id: '1', date: '2026-06-30T23:59:00' },
-      { id: '2', date: '2026-07-01T00:00:00' },
-      { id: '3', date: '2026-07-15T12:00:00' },
-      { id: '4', date: '2026-08-01T00:00:00' },
+      { id: '1', date: '2026-06-30' },
+      { id: '2', date: '2026-07-01' },
+      { id: '3', date: '2026-07-15' },
+      { id: '4', date: '2026-08-01' },
     ];
 
     const result = filterEntriesByMonth(entries, new Date('2026-07-10'));
 
     expect(result.map((e) => e.id)).toEqual(['2', '3']);
+  });
+
+  it('não perde um lançamento do primeiro dia do mês por causa da âncora UTC', () => {
+    // Regressão do bug real: entry.date fica ancorado em meia-noite UTC
+    // (lib/dates.js). Comparar isso contra um intervalo de mês construído
+    // com limites LOCAIS (ex.: "01/07 00:00 local") empurra um lançamento
+    // do dia 1 para fora do mês em fusos negativos, porque a meia-noite UTC
+    // é anterior à meia-noite local do mesmo dia.
+    const entries = [{ id: 'first-day', date: '2026-07-01' }];
+
+    const result = filterEntriesByMonth(entries, new Date(2026, 6, 15));
+
+    expect(result.map((e) => e.id)).toEqual(['first-day']);
   });
 });
 
