@@ -12,9 +12,20 @@ function todayIso() {
   return new Date(now.getTime() - offset * 60_000).toISOString().slice(0, 10);
 }
 
-export default function EntryForm({ categories, clients, onSubmit, onAddClient }) {
+// Sentinela local do select de pagamento: nunca pode chegar ao servidor como
+// paymentMethod de um cash_entry — o submit desvia para onSubmitCreditSale.
+const CREDIT_SALE_OPTION = 'venda-a-prazo';
+
+export default function EntryForm({
+  categories,
+  clients,
+  onSubmit,
+  onSubmitCreditSale,
+  onAddClient,
+}) {
   const [type, setType] = useState('entrada');
   const [date, setDate] = useState(todayIso);
+  const [dueDate, setDueDate] = useState('');
   const [value, setValue] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS[0]);
@@ -24,6 +35,7 @@ export default function EntryForm({ categories, clients, onSubmit, onAddClient }
   const [newClientName, setNewClientName] = useState('');
   const [newClientPhone, setNewClientPhone] = useState('');
 
+  const isCreditSale = paymentMethod === CREDIT_SALE_OPTION;
   const filteredCategories = categories.filter((category) => category.type === type);
 
   function reset() {
@@ -31,12 +43,33 @@ export default function EntryForm({ categories, clients, onSubmit, onAddClient }
     setCategoryId('');
     setClientId('');
     setDescription('');
+    setDueDate('');
+  }
+
+  function switchType(nextType) {
+    setType(nextType);
+    if (nextType === 'saida' && paymentMethod === CREDIT_SALE_OPTION) {
+      setPaymentMethod(PAYMENT_METHODS[0]);
+    }
   }
 
   function handleSubmit(event) {
     event.preventDefault();
     const numericValue = Number(String(value).replace(',', '.'));
     if (!numericValue || numericValue <= 0) return;
+
+    if (isCreditSale) {
+      if (!clientId || !description.trim() || !dueDate) return;
+      onSubmitCreditSale({
+        clientId,
+        categoryId: categoryId || null,
+        description: description.trim(),
+        value: numericValue,
+        dueDate,
+      });
+      reset();
+      return;
+    }
 
     onSubmit({
       type,
@@ -67,28 +100,39 @@ export default function EntryForm({ categories, clients, onSubmit, onAddClient }
         <button
           type="button"
           className={`${styles.toggleBtn} ${type === 'entrada' ? styles.activeEntrada : ''}`}
-          onClick={() => setType('entrada')}
+          onClick={() => switchType('entrada')}
         >
           ↑ Entrada
         </button>
         <button
           type="button"
           className={`${styles.toggleBtn} ${type === 'saida' ? styles.activeSaida : ''}`}
-          onClick={() => setType('saida')}
+          onClick={() => switchType('saida')}
         >
           ↓ Saída
         </button>
       </div>
 
       <div className={styles.grid2}>
-        <Input
-          label="Data"
-          type="date"
-          name="date"
-          value={date}
-          onChange={(event) => setDate(event.target.value)}
-          required
-        />
+        {isCreditSale ? (
+          <Input
+            label="Vencimento"
+            type="date"
+            name="dueDate"
+            value={dueDate}
+            onChange={(event) => setDueDate(event.target.value)}
+            required
+          />
+        ) : (
+          <Input
+            label="Data"
+            type="date"
+            name="date"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+            required
+          />
+        )}
         <Input
           label="Valor (R$)"
           name="value"
@@ -125,14 +169,16 @@ export default function EntryForm({ categories, clients, onSubmit, onAddClient }
               {method}
             </option>
           ))}
+          {type === 'entrada' && <option value={CREDIT_SALE_OPTION}>Venda a prazo</option>}
         </Select>
       </div>
 
       <Select
-        label="Cliente (opcional)"
+        label={isCreditSale ? 'Cliente' : 'Cliente (opcional)'}
         name="clientId"
         value={clientId}
         onChange={(event) => setClientId(event.target.value)}
+        required={isCreditSale}
       >
         <option value="">Nenhum</option>
         {clients.map((client) => (
@@ -172,15 +218,16 @@ export default function EntryForm({ categories, clients, onSubmit, onAddClient }
       )}
 
       <Input
-        label="Descrição (opcional)"
+        label={isCreditSale ? 'Descrição' : 'Descrição (opcional)'}
         name="description"
         placeholder="Ex: Atendimento a domicílio"
         value={description}
         onChange={(event) => setDescription(event.target.value)}
+        required={isCreditSale}
       />
 
       <Button type="submit" fullWidth>
-        + Adicionar lançamento
+        {isCreditSale ? '+ Nova venda a prazo' : '+ Adicionar lançamento'}
       </Button>
     </form>
   );

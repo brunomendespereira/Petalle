@@ -79,6 +79,11 @@ function CaixaContent({ user }) {
     return createRecord('clients', { ...data, userId: user.id });
   }
 
+  async function handleAddCreditSale(data) {
+    setError(null);
+    await createRecord('creditSales', { ...data, userId: user.id, status: 'pendente' });
+  }
+
   async function handleDeleteEntry(id) {
     setError(null);
     const generatedBySale = await localDb.creditSales.where('cashEntryId').equals(id).count();
@@ -111,6 +116,7 @@ function CaixaContent({ user }) {
           categories={categories}
           clients={clients}
           onSubmit={handleAddEntry}
+          onSubmitCreditSale={handleAddCreditSale}
           onAddClient={handleAddClient}
         />
       </Card>

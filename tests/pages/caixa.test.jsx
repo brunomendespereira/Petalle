@@ -25,6 +25,7 @@ afterEach(async () => {
     localDb.categories.clear(),
     localDb.clients.clear(),
     localDb.cashEntries.clear(),
+    localDb.creditSales.clear(),
     localDb.mutationQueue.clear(),
   ]);
 });
@@ -96,6 +97,96 @@ describe('Caixa', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('Sobrancelha')).not.toBeInTheDocument();
+    });
+  });
+
+  it('mostra a opção "Venda a prazo" no pagamento apenas para entradas', async () => {
+    render(<Caixa />);
+
+    await screen.findByText('Novo lançamento');
+
+    const paymentSelect = screen.getByLabelText('Pagamento');
+    expect(
+      within(paymentSelect).getByRole('option', { name: 'Venda a prazo' })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '↓ Saída' }));
+
+    expect(
+      within(paymentSelect).queryByRole('option', { name: 'Venda a prazo' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('cria uma venda a prazo pendente pelo formulário, sem gerar lançamento no caixa', async () => {
+    await localDb.clients.put({
+      id: 'client-1',
+      userId: user.id,
+      name: 'Camila Souza',
+      updatedAt: new Date().toISOString(),
+    });
+    await localDb.categories.put({
+      id: 'cat-1',
+      userId: user.id,
+      name: 'Manicure',
+      type: 'entrada',
+      updatedAt: new Date().toISOString(),
+    });
+
+    render(<Caixa />);
+
+    await screen.findByText('Novo lançamento');
+
+    fireEvent.change(screen.getByLabelText('Pagamento'), {
+      target: { value: 'venda-a-prazo' },
+    });
+
+    // No modo venda a prazo a data do caixa dá lugar ao vencimento.
+    const dueDateField = await screen.findByLabelText('Vencimento');
+    expect(screen.queryByLabelText('Data')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Valor (R$)'), { target: { value: '80' } });
+    fireEvent.change(dueDateField, { target: { value: '2026-08-01' } });
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'cat-1' } });
+    fireEvent.change(screen.getByLabelText('Cliente'), { target: { value: 'client-1' } });
+    fireEvent.change(screen.getByLabelText('Descrição'), {
+      target: { value: 'Pacote de unhas' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '+ Nova venda a prazo' }));
+
+    await waitFor(async () => {
+      expect(await localDb.creditSales.count()).toBe(1);
+    });
+
+    const [sale] = await localDb.creditSales.toArray();
+    expect(sale).toMatchObject({
+      userId: user.id,
+      clientId: 'client-1',
+      categoryId: 'cat-1',
+      description: 'Pacote de unhas',
+      value: 80,
+      dueDate: '2026-08-01',
+      status: 'pendente',
+    });
+    expect(await localDb.cashEntries.count()).toBe(0);
+  });
+
+  it('não cria a venda a prazo sem cliente e descrição', async () => {
+    render(<Caixa />);
+
+    await screen.findByText('Novo lançamento');
+
+    fireEvent.change(screen.getByLabelText('Pagamento'), {
+      target: { value: 'venda-a-prazo' },
+    });
+    fireEvent.change(screen.getByLabelText('Valor (R$)'), { target: { value: '80' } });
+    fireEvent.change(await screen.findByLabelText('Vencimento'), {
+      target: { value: '2026-08-01' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '+ Nova venda a prazo' }));
+
+    await waitFor(async () => {
+      expect(await localDb.creditSales.count()).toBe(0);
+      expect(await localDb.cashEntries.count()).toBe(0);
     });
   });
 
