@@ -3,9 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import Card from '@/components/ui/Card';
 import SaleList from '@/components/vendaPrazo/SaleList';
-import NewSaleForm from '@/components/vendaPrazo/NewSaleForm';
 import localDb from '@/lib/offline/localDb';
-import { createRecord, payCreditSale } from '@/lib/offline/mutations';
+import { payCreditSale } from '@/lib/offline/mutations';
 import SEO from '@/components/seo/SEO';
 
 function VendaPrazoContent({ user }) {
@@ -34,23 +33,14 @@ function VendaPrazoContent({ user }) {
     [sales]
   );
 
-  async function handleAdd(data) {
-    await createRecord('creditSales', { ...data, userId: user.id, status: 'pendente' });
-  }
-
   async function handlePay(id, data) {
     await payCreditSale(id, data);
   }
 
   return (
-    <>
-      <Card title="Vendas a prazo">
-        <SaleList sales={sortedSales} clients={clients} categories={categories} onPay={handlePay} />
-      </Card>
-      <Card title="Nova venda a prazo">
-        <NewSaleForm clients={clients} categories={categories} onAdd={handleAdd} />
-      </Card>
-    </>
+    <Card title="Vendas a prazo">
+      <SaleList sales={sortedSales} clients={clients} categories={categories} onPay={handlePay} />
+    </Card>
   );
 }
 

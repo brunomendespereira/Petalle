@@ -31,71 +31,17 @@ afterEach(async () => {
 });
 
 describe('Venda a prazo', () => {
-  it('cadastra uma nova venda a prazo pendente para um cliente existente', async () => {
-    await localDb.clients.put({
-      id: 'client-1',
-      userId: user.id,
-      name: 'Camila Souza',
-      updatedAt: new Date().toISOString(),
-    });
-
+  // A criação de venda a prazo agora acontece pelo formulário do Caixa
+  // (ver tests/pages/caixa.test.jsx); esta página é só gestão.
+  it('não exibe mais o formulário de criação de venda a prazo', async () => {
     render(<VendaAPrazo />);
 
-    await screen.findByRole('option', { name: 'Camila Souza' });
+    await screen.findByText('Vendas a prazo');
 
-    fireEvent.change(screen.getByLabelText('Cliente'), { target: { value: 'client-1' } });
-    fireEvent.change(screen.getByLabelText('Descrição'), {
-      target: { value: 'Pacote unhas em gel' },
-    });
-    fireEvent.change(screen.getByLabelText('Valor (R$)'), { target: { value: '180' } });
-    fireEvent.change(screen.getByLabelText('Vencimento'), { target: { value: '2026-07-20' } });
-    fireEvent.click(screen.getByRole('button', { name: '+ Nova venda a prazo' }));
-
-    await screen.findByText(/Pacote unhas em gel/);
-    expect(screen.getByText('Pendente')).toBeInTheDocument();
-  });
-
-  it('cadastra uma venda com categoria e a categoria aparece na lista', async () => {
-    await localDb.clients.put({
-      id: 'client-3',
-      userId: user.id,
-      name: 'Fernanda Lima',
-      updatedAt: new Date().toISOString(),
-    });
-    await localDb.categories.put({
-      id: 'cat-1',
-      userId: user.id,
-      name: 'Design de Sobrancelha',
-      type: 'entrada',
-      updatedAt: new Date().toISOString(),
-    });
-    await localDb.categories.put({
-      id: 'cat-2',
-      userId: user.id,
-      name: 'Aluguel',
-      type: 'saida',
-      updatedAt: new Date().toISOString(),
-    });
-
-    render(<VendaAPrazo />);
-
-    await screen.findByRole('option', { name: 'Fernanda Lima' });
+    expect(screen.queryByText('Nova venda a prazo')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('option', { name: 'Aluguel' })
+      screen.queryByRole('button', { name: '+ Nova venda a prazo' })
     ).not.toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('Cliente'), { target: { value: 'client-3' } });
-    fireEvent.change(screen.getByLabelText('Categoria (opcional)'), {
-      target: { value: 'cat-1' },
-    });
-    fireEvent.change(screen.getByLabelText('Descrição'), {
-      target: { value: 'Design de sobrancelha' },
-    });
-    fireEvent.change(screen.getByLabelText('Valor (R$)'), { target: { value: '65' } });
-    fireEvent.change(screen.getByLabelText('Vencimento'), { target: { value: '2026-07-20' } });
-    fireEvent.click(screen.getByRole('button', { name: '+ Nova venda a prazo' }));
-
-    await screen.findByText(/Design de Sobrancelha/);
   });
 
   it('marca uma venda como paga e cria o lançamento correspondente no Caixa', async () => {
