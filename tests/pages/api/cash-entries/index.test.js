@@ -74,6 +74,11 @@ describe('POST /api/cash-entries', () => {
 
     expect(res.statusCode).toBe(201);
     expect(res.body.item).toMatchObject({ value: 45, paymentMethod: 'Pix' });
+    // Regressão do bug relatado: a data persistida precisa ser sempre o
+    // mesmo instante UTC para a data enviada, não importa o fuso da máquina
+    // que roda o servidor — senão o dia se perde ao reconstruir a data no
+    // cliente (ver lib/dates.js).
+    expect(res.body.item.date.toISOString()).toBe('2026-07-10T00:00:00.000Z');
   });
 
   it('rejeita categoria que pertence a outro usuário', async () => {

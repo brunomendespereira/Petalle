@@ -54,6 +54,11 @@ describe('POST /api/credit-sales', () => {
 
     expect(res.statusCode).toBe(201);
     expect(res.body.item).toMatchObject({ status: 'pendente', value: 65 });
+    // Regressão do bug relatado: o vencimento persistido precisa ser sempre
+    // o mesmo instante UTC para a data enviada, não importa o fuso da
+    // máquina que roda o servidor — senão o dia se perde ao reconstruir a
+    // data no cliente (ver lib/dates.js).
+    expect(res.body.item.dueDate.toISOString()).toBe('2026-07-20T00:00:00.000Z');
   });
 
   it('cria uma venda a prazo vinculada a uma categoria de entrada do próprio usuário', async () => {
