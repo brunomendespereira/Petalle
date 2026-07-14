@@ -70,9 +70,10 @@ describe('updateRecord', () => {
 });
 
 describe('payCreditSale', () => {
-  it('marca a venda como paga e cria localmente o lançamento de entrada correspondente', async () => {
+  beforeEach(async () => {
     await localDb.creditSales.put({
       id: 'sale-1',
+      userId: 'user-1',
       clientId: 'client-1',
       categoryId: 'cat-1',
       description: 'Design de sobrancelha',
@@ -80,31 +81,79 @@ describe('payCreditSale', () => {
       status: 'pendente',
     });
     flushQueue.mockClear();
+  });
 
+  it('sem amount, quita a venda e cria o lançamento vinculado', async () => {
     const updated = await payCreditSale('sale-1', {
       paymentMethod: 'Pix',
       paidAt: '2026-07-10',
     });
 
     expect(updated.status).toBe('paga');
-    expect(updated.cashEntryId).toBeTruthy();
+    expect(updated.paidValue).toBe(65);
+    expect(updated.paidAt).toBe('2026-07-10');
 
     const localSale = await localDb.creditSales.get('sale-1');
     expect(localSale.status).toBe('paga');
 
-    const localEntry = await localDb.cashEntries.get(updated.cashEntryId);
-    expect(localEntry).toMatchObject({
+    const entries = await localDb.cashEntries.toArray();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
       type: 'entrada',
       value: 65,
+      userId: 'user-1',
       clientId: 'client-1',
       categoryId: 'cat-1',
       paymentMethod: 'Pix',
+      creditSaleId: 'sale-1',
     });
 
     const queued = await localDb.mutationQueue.where({ op: 'pay' }).toArray();
     expect(queued).toHaveLength(1);
     expect(queued[0].recordId).toBe('sale-1');
+    expect(queued[0].payload).toMatchObject({ paymentMethod: 'Pix', amount: 65 });
+    expect(queued[0].payload.cashEntry.id).toBe(entries[0].id);
     expect(flushQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('recebimento parcial mantém a venda pendente acumulando paidValue', async () => {
+    const afterFirst = await payCreditSale('sale-1', {
+      paymentMethod: 'Pix',
+      paidAt: '2026-07-10',
+      amount: 40,
+    });
+
+    expect(afterFirst.status).toBe('pendente');
+    expect(afterFirst.paidValue).toBe(40);
+    expect(afterFirst.paidAt).toBeUndefined();
+
+    const afterSecond = await payCreditSale('sale-1', {
+      paymentMethod: 'Dinheiro',
+      paidAt: '2026-07-12',
+      amount: 25,
+    });
+
+    expect(afterSecond.status).toBe('paga');
+    expect(afterSecond.paidValue).toBe(65);
+
+    const entries = await localDb.cashEntries.toArray();
+    expect(entries).toHaveLength(2);
+    expect(entries.map((entry) => entry.value).sort((a, b) => a - b)).toEqual([25, 40]);
+    expect(entries.every((entry) => entry.creditSaleId === 'sale-1')).toBe(true);
+
+    const queued = await localDb.mutationQueue.where({ op: 'pay' }).toArray();
+    expect(queued.map((item) => item.payload.amount)).toEqual([40, 25]);
+  });
+
+  it('rejeita amount acima do restante sem gravar nada', async () => {
+    await expect(
+      payCreditSale('sale-1', { paymentMethod: 'Pix', paidAt: '2026-07-10', amount: 70 })
+    ).rejects.toThrow();
+
+    expect(await localDb.cashEntries.count()).toBe(0);
+    expect(await localDb.mutationQueue.count()).toBe(0);
+    const sale = await localDb.creditSales.get('sale-1');
+    expect(sale.status).toBe('pendente');
   });
 });
 

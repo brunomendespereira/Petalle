@@ -199,6 +199,7 @@ describe('Caixa', () => {
       value: 65,
       paymentMethod: 'Pix',
       description: 'Design de sobrancelha',
+      creditSaleId: 'sale-1',
       updatedAt: new Date().toISOString(),
     });
     await localDb.creditSales.put({
@@ -207,8 +208,8 @@ describe('Caixa', () => {
       clientId: 'client-1',
       description: 'Design de sobrancelha',
       value: 65,
+      paidValue: 65,
       status: 'paga',
-      cashEntryId: 'entry-pago-1',
       updatedAt: new Date().toISOString(),
     });
 

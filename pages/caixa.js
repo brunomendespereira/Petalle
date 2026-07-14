@@ -86,8 +86,8 @@ function CaixaContent({ user }) {
 
   async function handleDeleteEntry(id) {
     setError(null);
-    const generatedBySale = await localDb.creditSales.where('cashEntryId').equals(id).count();
-    if (generatedBySale > 0) {
+    const entry = await localDb.cashEntries.get(id);
+    if (entry?.creditSaleId) {
       setError(GENERATED_BY_SALE_ERROR);
       return;
     }
