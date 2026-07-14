@@ -185,9 +185,41 @@ describe('Venda a prazo', () => {
     fireEvent.change(screen.getByLabelText('Valor recebido (R$)'), { target: { value: '100' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar recebimento' }));
 
-    await waitFor(async () => {
-      expect(await localDb.cashEntries.count()).toBe(0);
-    });
+    await screen.findByText(/não pode ser maior que o restante/);
+    expect(await localDb.cashEntries.count()).toBe(0);
     expect(screen.getByText('Pendente')).toBeInTheDocument();
+  });
+
+  it('mostra erro para valor inválido e limpa a mensagem ao digitar de novo', async () => {
+    await localDb.clients.put({
+      id: 'client-2',
+      userId: user.id,
+      name: 'Fernanda Lima',
+      updatedAt: new Date().toISOString(),
+    });
+    await localDb.creditSales.put({
+      id: 'sale-1',
+      userId: user.id,
+      clientId: 'client-2',
+      description: 'Design de sobrancelha',
+      value: 65,
+      dueDate: '2026-07-12',
+      status: 'pendente',
+      updatedAt: new Date().toISOString(),
+    });
+
+    render(<VendaAPrazo />);
+
+    await screen.findByText(/Design de sobrancelha/);
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar recebimento' }));
+
+    fireEvent.change(screen.getByLabelText('Valor recebido (R$)'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar recebimento' }));
+
+    await screen.findByText('Informe um valor válido');
+    expect(await localDb.cashEntries.count()).toBe(0);
+
+    fireEvent.change(screen.getByLabelText('Valor recebido (R$)'), { target: { value: '10' } });
+    expect(screen.queryByText('Informe um valor válido')).not.toBeInTheDocument();
   });
 });

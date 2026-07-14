@@ -66,3 +66,11 @@
   color: var(--muted);
   padding: 8px 0;
 }
+
+.payFormError {
+  grid-column: 1 / -1;
+}
+
+.payFormError p {
+  margin-bottom: 0;
+}

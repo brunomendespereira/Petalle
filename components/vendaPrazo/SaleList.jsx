@@ -3,6 +3,7 @@ import Pill from '@/components/ui/Pill';
 import Button from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
 import Input from '@/components/ui/Input';
+import ErrorBanner from '@/components/ui/ErrorBanner';
 import { formatMoney } from '@/lib/money';
 import { parseLocalDate } from '@/lib/dates';
 import { PAYMENT_METHODS } from '@/lib/paymentMethods';
@@ -20,11 +21,17 @@ function PayForm({ sale, onPay, onCancel }) {
   const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS[0]);
   const [paidAt, setPaidAt] = useState(todayIso);
   const [amount, setAmount] = useState(() => remaining.toFixed(2).replace('.', ','));
+  const [error, setError] = useState(null);
 
   function handleSubmit(event) {
     event.preventDefault();
     const numericAmount = Number(String(amount).replace(',', '.'));
-    if (!numericAmount || numericAmount <= 0 || toCents(numericAmount) > toCents(remaining)) {
+    if (!numericAmount || numericAmount <= 0) {
+      setError('Informe um valor válido');
+      return;
+    }
+    if (toCents(numericAmount) > toCents(remaining)) {
+      setError(`O valor não pode ser maior que o restante (${formatMoney(remaining)})`);
       return;
     }
     onPay(sale.id, { paymentMethod, paidAt, amount: numericAmount });
@@ -32,11 +39,19 @@ function PayForm({ sale, onPay, onCancel }) {
 
   return (
     <form className={styles.payForm} onSubmit={handleSubmit}>
+      {error && (
+        <div className={styles.payFormError}>
+          <ErrorBanner>{error}</ErrorBanner>
+        </div>
+      )}
       <Input
         label="Valor recebido (R$)"
         inputMode="decimal"
         value={amount}
-        onChange={(event) => setAmount(event.target.value)}
+        onChange={(event) => {
+          setAmount(event.target.value);
+          setError(null);
+        }}
         required
       />
       <Select
