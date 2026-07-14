@@ -77,6 +77,26 @@ describe('Caixa', () => {
     expect(clients[0]).toMatchObject({ name: 'Camila Souza', phone: '(11) 99999-0000' });
   });
 
+  it('exibe a data correta mesmo quando o lançamento já veio do servidor (ISO UTC)', async () => {
+    // Formato real de entry.date depois do pull do sync — a regressão real
+    // do bug relatado é essa data "voltar um dia" ao exibir.
+    await localDb.cashEntries.put({
+      id: 'entry-sync-1',
+      userId: user.id,
+      type: 'entrada',
+      date: '2026-07-11T00:00:00.000Z',
+      value: 45,
+      paymentMethod: 'Pix',
+      description: 'Manicure pós-sync',
+      updatedAt: new Date().toISOString(),
+    });
+
+    render(<Caixa />);
+
+    await screen.findByText('Manicure pós-sync');
+    expect(screen.getByText(/11\/07\/2026/)).toBeInTheDocument();
+  });
+
   it('exclui um lançamento existente da lista', async () => {
     await localDb.cashEntries.put({
       id: 'entry-1',

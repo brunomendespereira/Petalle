@@ -46,7 +46,7 @@ export default function EntryList({
                 (entry.type === 'entrada' ? 'Entrada' : 'Saída')}
             </div>
             <div className={styles.meta}>
-              {parseLocalDate(entry.date).toLocaleDateString('pt-BR')}
+              {parseLocalDate(entry.date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
               {' · '}
               {categoryName(entry.categoryId) || '—'}
               {' · '}
