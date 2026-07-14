@@ -257,25 +257,32 @@ describe('flushQueue', () => {
 });
 
 describe('flushQueue — pagamento de venda a prazo', () => {
-  it('envia a mutação "pay" para /pay e remapeia o id temporário do cashEntry criado offline', async () => {
+  it('envia a mutação "pay" com amount e remapeia o id temporário do cashEntry criado offline', async () => {
     const tempCashEntryId = 'temp-cash-1';
 
     await localDb.creditSales.put({
       id: 'sale-1',
       clientId: 'client-1',
-      status: 'paga',
-      cashEntryId: tempCashEntryId,
+      value: 65,
+      paidValue: 40,
+      status: 'pendente',
     });
-    await localDb.cashEntries.put({ id: tempCashEntryId, type: 'entrada', value: 65 });
+    await localDb.cashEntries.put({
+      id: tempCashEntryId,
+      type: 'entrada',
+      value: 40,
+      creditSaleId: 'sale-1',
+    });
 
     await localDb.mutationQueue.add({
       entity: 'creditSales',
       op: 'pay',
       recordId: 'sale-1',
       payload: {
-        cashEntry: { id: tempCashEntryId, type: 'entrada', value: 65 },
+        cashEntry: { id: tempCashEntryId, type: 'entrada', value: 40, creditSaleId: 'sale-1' },
         paymentMethod: 'Pix',
         paidAt: '2026-07-10',
+        amount: 40,
       },
       createdAt: 1,
       status: 'pending',
@@ -283,8 +290,8 @@ describe('flushQueue — pagamento de venda a prazo', () => {
 
     fetch.mockResolvedValueOnce(
       jsonResponse({
-        creditSale: { id: 'sale-1', status: 'paga', cashEntryId: 'real-cash-1' },
-        cashEntry: { id: 'real-cash-1', type: 'entrada', value: 65 },
+        creditSale: { id: 'sale-1', status: 'pendente', value: 65, paidValue: 40 },
+        cashEntry: { id: 'real-cash-1', type: 'entrada', value: 40, creditSaleId: 'sale-1' },
       })
     );
 
@@ -294,13 +301,130 @@ describe('flushQueue — pagamento de venda a prazo', () => {
       '/api/credit-sales/sale-1/pay',
       expect.objectContaining({ method: 'POST' })
     );
+    const [, callArgs] = fetch.mock.calls[0];
+    expect(JSON.parse(callArgs.body)).toMatchObject({ paymentMethod: 'Pix', amount: 40 });
 
     expect(await localDb.cashEntries.get(tempCashEntryId)).toBeUndefined();
-    expect(await localDb.cashEntries.get('real-cash-1')).toMatchObject({ value: 65 });
+    expect(await localDb.cashEntries.get('real-cash-1')).toMatchObject({ value: 40 });
 
     const localSale = await localDb.creditSales.get('sale-1');
-    expect(localSale.cashEntryId).toBe('real-cash-1');
+    expect(localSale.paidValue).toBe(40);
     expect(await pendingMutationsCount()).toBe(0);
+  });
+
+  it('usa o valor do cashEntry como amount em mutações antigas (enfileiradas sem amount)', async () => {
+    await localDb.creditSales.put({ id: 'sale-1', value: 65, status: 'paga', paidValue: 65 });
+
+    await localDb.mutationQueue.add({
+      entity: 'creditSales',
+      op: 'pay',
+      recordId: 'sale-1',
+      payload: {
+        cashEntry: { id: 'temp-cash-1', type: 'entrada', value: 65 },
+        paymentMethod: 'Pix',
+        paidAt: '2026-07-10',
+      },
+      createdAt: 1,
+      status: 'pending',
+    });
+
+    fetch.mockResolvedValueOnce(
+      jsonResponse({
+        creditSale: { id: 'sale-1', status: 'paga', value: 65, paidValue: 65 },
+        cashEntry: { id: 'real-cash-1', type: 'entrada', value: 65 },
+      })
+    );
+
+    await flushQueue();
+
+    const [, callArgs] = fetch.mock.calls[0];
+    expect(JSON.parse(callArgs.body)).toMatchObject({ amount: 65 });
+  });
+
+  it('desfaz o recebimento otimista quando o servidor rejeita o pagamento em definitivo (400)', async () => {
+    // Cenário: outro dispositivo quitou a venda primeiro; o amount local
+    // agora excede o restante e o servidor responde 400. Sem rollback, o
+    // cashEntry otimista e o paidValue inflado ficariam para sempre — o
+    // updatedAt da venda não mudou no servidor, então nenhum pull corrige.
+    await localDb.creditSales.put({
+      id: 'sale-1',
+      clientId: 'client-1',
+      value: 65,
+      paidValue: 65,
+      status: 'paga',
+      paidAt: '2026-07-10',
+    });
+    await localDb.cashEntries.put({
+      id: 'temp-cash-2',
+      type: 'entrada',
+      value: 65,
+      creditSaleId: 'sale-1',
+    });
+
+    await localDb.mutationQueue.add({
+      entity: 'creditSales',
+      op: 'pay',
+      recordId: 'sale-1',
+      payload: {
+        cashEntry: { id: 'temp-cash-2', type: 'entrada', value: 65, creditSaleId: 'sale-1' },
+        paymentMethod: 'Pix',
+        paidAt: '2026-07-10',
+        amount: 65,
+      },
+      createdAt: 1,
+      status: 'pending',
+    });
+
+    fetch.mockResolvedValueOnce(
+      jsonResponse({ error: 'Valor de recebimento inválido' }, false, 400)
+    );
+
+    await flushQueue();
+
+    expect(await pendingMutationsCount()).toBe(0);
+    expect(await localDb.cashEntries.get('temp-cash-2')).toBeUndefined();
+
+    const sale = await localDb.creditSales.get('sale-1');
+    expect(sale.paidValue).toBe(0);
+    expect(sale.status).toBe('pendente');
+    expect(sale.paidAt).toBeUndefined();
+  });
+
+  it('remapeia o creditSaleId dos lançamentos quando a venda criada offline ganha id real', async () => {
+    const tempSaleId = 'temp-sale-3';
+
+    await localDb.creditSales.put({
+      id: tempSaleId,
+      clientId: 'client-1',
+      description: 'Pacote unhas',
+      value: 100,
+      paidValue: 30,
+      status: 'pendente',
+    });
+    await localDb.cashEntries.put({
+      id: 'cash-parcial-1',
+      type: 'entrada',
+      value: 30,
+      creditSaleId: tempSaleId,
+    });
+
+    await localDb.mutationQueue.add({
+      entity: 'creditSales',
+      op: 'create',
+      recordId: tempSaleId,
+      payload: { id: tempSaleId, clientId: 'client-1', description: 'Pacote unhas', value: 100 },
+      createdAt: 1,
+      status: 'pending',
+    });
+
+    fetch.mockResolvedValueOnce(
+      jsonResponse({ item: { id: 'real-sale-3', clientId: 'client-1', value: 100 } })
+    );
+
+    await flushQueue();
+
+    const entry = await localDb.cashEntries.get('cash-parcial-1');
+    expect(entry.creditSaleId).toBe('real-sale-3');
   });
 });
 
