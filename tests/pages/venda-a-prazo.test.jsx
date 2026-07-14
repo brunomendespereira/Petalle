@@ -44,6 +44,30 @@ describe('Venda a prazo', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('exibe o vencimento correto mesmo quando a venda já veio do servidor (ISO UTC)', async () => {
+    await localDb.clients.put({
+      id: 'client-utc-1',
+      userId: user.id,
+      name: 'Ana Paula',
+      updatedAt: new Date().toISOString(),
+    });
+    await localDb.creditSales.put({
+      id: 'sale-utc-1',
+      userId: user.id,
+      clientId: 'client-utc-1',
+      description: 'Alongamento',
+      value: 90,
+      dueDate: '2026-08-01T00:00:00.000Z',
+      status: 'pendente',
+      updatedAt: new Date().toISOString(),
+    });
+
+    render(<VendaAPrazo />);
+
+    await screen.findByText(/Alongamento/);
+    expect(screen.getByText(/01\/08\/2026/)).toBeInTheDocument();
+  });
+
   it('quita a venda pelo valor pré-preenchido e cria o lançamento no Caixa', async () => {
     await localDb.clients.put({
       id: 'client-2',

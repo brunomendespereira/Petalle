@@ -92,7 +92,8 @@ function SaleRow({ sale, clientName, categoryName, onPay }) {
         <div className={styles.info}>
           <div className={styles.client}>{clientName}</div>
           <div className={styles.meta}>
-            {sale.description} · vence {parseLocalDate(sale.dueDate).toLocaleDateString('pt-BR')}
+            {sale.description} · vence{' '}
+            {parseLocalDate(sale.dueDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
             {categoryName && ` · ${categoryName}`}
           </div>
           {isPartial && (
