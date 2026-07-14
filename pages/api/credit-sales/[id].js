@@ -37,6 +37,12 @@ export default async function handler(req, res) {
       res.status(409).json({ error: 'Não é possível excluir uma venda a prazo já paga' });
       return;
     }
+    if (sale.paidValue > 0) {
+      res
+        .status(409)
+        .json({ error: 'Não é possível excluir uma venda a prazo com recebimentos registrados' });
+      return;
+    }
 
     await db.creditSale.delete({ where: { id } });
     res.status(200).json({ ok: true });

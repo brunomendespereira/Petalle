@@ -48,4 +48,38 @@ describe('DELETE /api/cash-entries/[id]', () => {
     expect(res.statusCode).toBe(200);
     expect(await db.cashEntry.findUnique({ where: { id: entry.id } })).toBeNull();
   });
+
+  it('bloqueia exclusão de um lançamento gerado por recebimento de venda a prazo', async () => {
+    const client = await db.client.create({ data: { userId: user.id, name: 'Camila' } });
+    const sale = await db.creditSale.create({
+      data: {
+        userId: user.id,
+        clientId: client.id,
+        description: 'Unhas',
+        value: 80,
+        paidValue: 50,
+        dueDate: new Date(),
+      },
+    });
+    const paymentEntry = await db.cashEntry.create({
+      data: {
+        userId: user.id,
+        type: 'entrada',
+        date: new Date(),
+        value: 50,
+        paymentMethod: 'Pix',
+        creditSaleId: sale.id,
+      },
+    });
+
+    const res = mockRes();
+    await handler(authedReq({ method: 'DELETE', query: { id: paymentEntry.id } }), res);
+
+    expect(res.statusCode).toBe(409);
+    expect(await db.cashEntry.findUnique({ where: { id: paymentEntry.id } })).toBeTruthy();
+
+    await db.cashEntry.deleteMany();
+    await db.creditSale.deleteMany();
+    await db.client.deleteMany();
+  });
 });

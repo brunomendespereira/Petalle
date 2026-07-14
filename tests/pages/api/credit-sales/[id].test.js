@@ -59,4 +59,14 @@ describe('DELETE /api/credit-sales/[id]', () => {
 
     expect(res.statusCode).toBe(409);
   });
+
+  it('bloqueia exclusão de uma venda com recebimento parcial', async () => {
+    await db.creditSale.update({ where: { id: sale.id }, data: { paidValue: 30 } });
+
+    const res = mockRes();
+    await handler(authedReq({ method: 'DELETE' }), res);
+
+    expect(res.statusCode).toBe(409);
+    expect(await db.creditSale.findUnique({ where: { id: sale.id } })).toBeTruthy();
+  });
 });

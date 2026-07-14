@@ -92,14 +92,17 @@ model CashEntry {
   client            Client?   @relation(fields: [clientId], references: [id])
   paymentMethod     String
   description       String?
+  // Presente quando este lançamento é um recebimento (total ou parcial) de
+  // uma venda a prazo — uma venda pode ter vários recebimentos (1:N).
+  creditSaleId      String?
+  creditSale        CreditSale? @relation(fields: [creditSaleId], references: [id])
   clientGeneratedId String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  creditSale    CreditSale?
-
   @@unique([userId, clientGeneratedId])
   @@index([userId, date])
+  @@index([creditSaleId])
 }
 
 enum CreditSaleStatus {
@@ -119,10 +122,12 @@ model CreditSale {
   value             Float
   dueDate           DateTime
   status            CreditSaleStatus @default(pendente)
+  // Soma dos recebimentos (denormalizado, atualizado na transação de cada
+  // pagamento). A venda só vira `paga` quando paidValue alcança value;
+  // paidAt registra a data da quitação.
+  paidValue         Float            @default(0)
   paidAt            DateTime?
-  paymentMethod     String?
-  cashEntryId       String?          @unique
-  cashEntry         CashEntry?       @relation(fields: [cashEntryId], references: [id])
+  payments          CashEntry[]
   clientGeneratedId String?
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt

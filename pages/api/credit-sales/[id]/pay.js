@@ -3,6 +3,7 @@ import {
   payCreditSale,
   CreditSaleAlreadyPaidError,
   InvalidPaymentMethodError,
+  InvalidAmountError,
 } from '@/lib/creditSales';
 
 export default async function handler(req, res) {
@@ -15,10 +16,10 @@ export default async function handler(req, res) {
   }
 
   const { id } = req.query;
-  const { paymentMethod, paidAt } = req.body ?? {};
+  const { paymentMethod, paidAt, amount } = req.body ?? {};
 
   try {
-    const result = await payCreditSale(userId, id, { paymentMethod, paidAt });
+    const result = await payCreditSale(userId, id, { paymentMethod, paidAt, amount });
     if (!result) {
       res.status(404).json({ error: 'Venda a prazo não encontrada' });
       return;
@@ -31,6 +32,10 @@ export default async function handler(req, res) {
     }
     if (error instanceof InvalidPaymentMethodError) {
       res.status(400).json({ error: 'Forma de pagamento inválida' });
+      return;
+    }
+    if (error instanceof InvalidAmountError) {
+      res.status(400).json({ error: 'Valor de recebimento inválido' });
       return;
     }
     throw error;

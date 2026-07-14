@@ -39,14 +39,18 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'DELETE') {
-    try {
-      await db.cashEntry.delete({ where: { id } });
-      res.status(200).json({ ok: true });
-    } catch {
+    // Guard explícito: a FK agora vive no próprio CashEntry (creditSaleId),
+    // então o banco não impede mais esta exclusão sozinho — e apagar um
+    // recebimento sem abater o paidValue da venda corromperia o restante.
+    if (entry.creditSaleId) {
       res.status(409).json({
         error: 'Não é possível excluir um lançamento gerado pelo pagamento de uma venda a prazo',
       });
+      return;
     }
+
+    await db.cashEntry.delete({ where: { id } });
+    res.status(200).json({ ok: true });
     return;
   }
 
