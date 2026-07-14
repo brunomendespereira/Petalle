@@ -44,7 +44,7 @@ describe('Venda a prazo', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('marca uma venda como paga e cria o lançamento correspondente no Caixa', async () => {
+  it('quita a venda pelo valor pré-preenchido e cria o lançamento no Caixa', async () => {
     await localDb.clients.put({
       id: 'client-2',
       userId: user.id,
@@ -65,9 +65,12 @@ describe('Venda a prazo', () => {
     render(<VendaAPrazo />);
 
     await screen.findByText(/Design de sobrancelha/);
-    fireEvent.click(screen.getByRole('button', { name: 'Marcar como paga' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar recebimento' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar pagamento' }));
+    // O campo de valor vem pré-preenchido com o restante da dívida.
+    expect(screen.getByLabelText('Valor recebido (R$)').value).toBe('65,00');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar recebimento' }));
 
     await waitFor(async () => {
       expect(screen.getByText('Paga')).toBeInTheDocument();
@@ -75,6 +78,116 @@ describe('Venda a prazo', () => {
 
     const cashEntries = await localDb.cashEntries.toArray();
     expect(cashEntries).toHaveLength(1);
-    expect(cashEntries[0]).toMatchObject({ type: 'entrada', value: 65, clientId: 'client-2' });
+    expect(cashEntries[0]).toMatchObject({
+      type: 'entrada',
+      value: 65,
+      clientId: 'client-2',
+      creditSaleId: 'sale-1',
+    });
+  });
+
+  it('recebe um valor parcial: venda vira "Parcial" mostrando quanto falta', async () => {
+    await localDb.clients.put({
+      id: 'client-2',
+      userId: user.id,
+      name: 'Fernanda Lima',
+      updatedAt: new Date().toISOString(),
+    });
+    await localDb.creditSales.put({
+      id: 'sale-1',
+      userId: user.id,
+      clientId: 'client-2',
+      description: 'Design de sobrancelha',
+      value: 65,
+      dueDate: '2026-07-12',
+      status: 'pendente',
+      updatedAt: new Date().toISOString(),
+    });
+
+    render(<VendaAPrazo />);
+
+    await screen.findByText(/Design de sobrancelha/);
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar recebimento' }));
+
+    fireEvent.change(screen.getByLabelText('Valor recebido (R$)'), { target: { value: '25' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar recebimento' }));
+
+    await screen.findByText('Parcial');
+    expect(screen.getByText(/falta R\$\s40,00/)).toBeInTheDocument();
+    expect(screen.getByText(/Recebido R\$\s25,00/)).toBeInTheDocument();
+
+    const cashEntries = await localDb.cashEntries.toArray();
+    expect(cashEntries).toHaveLength(1);
+    expect(cashEntries[0]).toMatchObject({ value: 25, creditSaleId: 'sale-1' });
+  });
+
+  it('quita a venda em dois recebimentos parciais', async () => {
+    await localDb.clients.put({
+      id: 'client-2',
+      userId: user.id,
+      name: 'Fernanda Lima',
+      updatedAt: new Date().toISOString(),
+    });
+    await localDb.creditSales.put({
+      id: 'sale-1',
+      userId: user.id,
+      clientId: 'client-2',
+      description: 'Design de sobrancelha',
+      value: 65,
+      dueDate: '2026-07-12',
+      status: 'pendente',
+      updatedAt: new Date().toISOString(),
+    });
+
+    render(<VendaAPrazo />);
+
+    await screen.findByText(/Design de sobrancelha/);
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar recebimento' }));
+    fireEvent.change(screen.getByLabelText('Valor recebido (R$)'), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar recebimento' }));
+
+    await screen.findByText('Parcial');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar recebimento' }));
+    // Restante pré-preenchido (65 - 40 = 25); confirma sem editar.
+    expect(screen.getByLabelText('Valor recebido (R$)').value).toBe('25,00');
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar recebimento' }));
+
+    await screen.findByText('Paga');
+
+    const cashEntries = await localDb.cashEntries.toArray();
+    expect(cashEntries).toHaveLength(2);
+    expect(cashEntries.map((entry) => entry.value).sort((a, b) => a - b)).toEqual([25, 40]);
+  });
+
+  it('não envia um recebimento acima do restante', async () => {
+    await localDb.clients.put({
+      id: 'client-2',
+      userId: user.id,
+      name: 'Fernanda Lima',
+      updatedAt: new Date().toISOString(),
+    });
+    await localDb.creditSales.put({
+      id: 'sale-1',
+      userId: user.id,
+      clientId: 'client-2',
+      description: 'Design de sobrancelha',
+      value: 65,
+      dueDate: '2026-07-12',
+      status: 'pendente',
+      updatedAt: new Date().toISOString(),
+    });
+
+    render(<VendaAPrazo />);
+
+    await screen.findByText(/Design de sobrancelha/);
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar recebimento' }));
+    fireEvent.change(screen.getByLabelText('Valor recebido (R$)'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar recebimento' }));
+
+    await waitFor(async () => {
+      expect(await localDb.cashEntries.count()).toBe(0);
+    });
+    expect(screen.getByText('Pendente')).toBeInTheDocument();
   });
 });

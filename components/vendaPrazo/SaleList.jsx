@@ -6,6 +6,7 @@ import Input from '@/components/ui/Input';
 import { formatMoney } from '@/lib/money';
 import { parseLocalDate } from '@/lib/dates';
 import { PAYMENT_METHODS } from '@/lib/paymentMethods';
+import { toCents, remainingValue } from '@/lib/creditSaleCalculations';
 import styles from './SaleList.module.css';
 
 function todayIso() {
@@ -15,16 +16,29 @@ function todayIso() {
 }
 
 function PayForm({ sale, onPay, onCancel }) {
+  const remaining = remainingValue(sale);
   const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS[0]);
   const [paidAt, setPaidAt] = useState(todayIso);
+  const [amount, setAmount] = useState(() => remaining.toFixed(2).replace('.', ','));
 
   function handleSubmit(event) {
     event.preventDefault();
-    onPay(sale.id, { paymentMethod, paidAt });
+    const numericAmount = Number(String(amount).replace(',', '.'));
+    if (!numericAmount || numericAmount <= 0 || toCents(numericAmount) > toCents(remaining)) {
+      return;
+    }
+    onPay(sale.id, { paymentMethod, paidAt, amount: numericAmount });
   }
 
   return (
     <form className={styles.payForm} onSubmit={handleSubmit}>
+      <Input
+        label="Valor recebido (R$)"
+        inputMode="decimal"
+        value={amount}
+        onChange={(event) => setAmount(event.target.value)}
+        required
+      />
       <Select
         label="Forma de pagamento"
         value={paymentMethod}
@@ -43,7 +57,7 @@ function PayForm({ sale, onPay, onCancel }) {
         onChange={(event) => setPaidAt(event.target.value)}
       />
       <div className={styles.actions}>
-        <Button type="submit">Confirmar pagamento</Button>
+        <Button type="submit">Confirmar recebimento</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancelar
         </Button>
@@ -55,6 +69,7 @@ function PayForm({ sale, onPay, onCancel }) {
 function SaleRow({ sale, clientName, categoryName, onPay }) {
   const [paying, setPaying] = useState(false);
   const isPaid = sale.status === 'paga';
+  const isPartial = !isPaid && (sale.paidValue ?? 0) > 0;
 
   return (
     <div className={styles.entry}>
@@ -65,14 +80,22 @@ function SaleRow({ sale, clientName, categoryName, onPay }) {
             {sale.description} · vence {parseLocalDate(sale.dueDate).toLocaleDateString('pt-BR')}
             {categoryName && ` · ${categoryName}`}
           </div>
+          {isPartial && (
+            <div className={styles.meta}>
+              Recebido {formatMoney(sale.paidValue)} de {formatMoney(sale.value)} · falta{' '}
+              {formatMoney(remainingValue(sale))}
+            </div>
+          )}
           {!isPaid && !paying && (
             <button type="button" className={styles.payLink} onClick={() => setPaying(true)}>
-              Marcar como paga
+              Registrar recebimento
             </button>
           )}
         </div>
         <span className={styles.value}>{formatMoney(sale.value)}</span>
-        <Pill tone={isPaid ? 'positive' : 'neutral'}>{isPaid ? 'Paga' : 'Pendente'}</Pill>
+        <Pill tone={isPaid ? 'positive' : 'neutral'}>
+          {isPaid ? 'Paga' : isPartial ? 'Parcial' : 'Pendente'}
+        </Pill>
       </div>
       {paying && (
         <PayForm
